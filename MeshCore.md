@@ -1,6 +1,6 @@
 # NOTE: These instructions are incomplete
 
-You should only enable the MeshCore bridge if you have an appropriate MeshCore device connected to the LAN interface on your Raven node.
+You should only enable the MeshCore bridge if you have an appropriate MeshCore device connected to the LAN interface on your Crow node.
 
 # MeshCore Bridge
 
@@ -56,9 +56,9 @@ cd MeshCore2Net
 
 Assuming everything goes well, the bridge will now be running, and will run as a service even after a reboot.
 
-# Raven Configuration
+# Crow Configuration
 
-To enable the MeshCore bridge, edit `raven.conf.override` (see [Advanced Configuration](Advanced-Configuration) for details) and add the following as a top-level JSON key:
+To enable the MeshCore bridge, edit `crow.conf.override` (see [Advanced Configuration](Advanced-Configuration) for details) and add the following as a top-level JSON key:
 
 ```
 "meshcore": {}
@@ -72,6 +72,6 @@ If the override file contains no other changes it would look like this:
 }
 ```
 
-Restart Raven by typing `/etc/init.d/raven restart`.
+Restart Crow by typing `/etc/init.d/crow restart`.
 
-Raven will now be configured to received MeshCore traffic from the MeshCore device connected to the node's LAN network, and will forward traffic to the same MeshCore device when necessary.
+Crow will now be configured to received MeshCore traffic from the MeshCore device connected to the node's LAN network, and will forward traffic to the same MeshCore device when necessary.

@@ -12,7 +12,7 @@ However some user prefer all messages to be on the left. Such as:
 
 <img width="753" height="274" alt="Left Left" src="https://github.com/user-attachments/assets/13d8405b-fb64-4721-ab5a-c5466b95e591" />
 
-To enable this edit the `raven.conf.override` file (see [Advanced Configuration](Advanced-Configuration)) and add the following as a top-level key:
+To enable this edit the `crow.conf.override` file (see [Advanced Configuration](Advanced-Configuration)) and add the following as a top-level key:
 
 ```
 "ui": {
@@ -24,7 +24,7 @@ To enable this edit the `raven.conf.override` file (see [Advanced Configuration]
 
 # Channel ID/Key Format
 
-Raven accepts channel ID/Keys as either base64 or hex encoded strings but by default displays them as base64 encoded. If you want to see hex encodings instead (useful for sharing keys with MeshCore users) you can add this top-level key:
+Crow accepts channel ID/Keys as either base64 or hex encoded strings but by default displays them as base64 encoded. If you want to see hex encodings instead (useful for sharing keys with MeshCore users) you can add this top-level key:
 ```
 "ui": {
   "key": {

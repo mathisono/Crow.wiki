@@ -1,13 +1,13 @@
-By default, Raven provides messaging within the AREDN network. But Raven also support other messaging protocols. Currently these are:
+By default, Crow provides messaging within the AREDN network. But Crow also support other messaging protocols. Currently these are:
 
 * Meshtastic
 * MeshCore
 
-You _**do not have to have your own Meshtastic or MeshCore node**_ to talk to these networks from Raven. It only matters that, somewhere on your local network, someone has installed the necessary bridge device and software. With that in place, your Raven node will appear as a Meshtastic node on the Meshtastic network, and as a MeshCore node on the MeshCore network.
+You _**do not have to have your own Meshtastic or MeshCore node**_ to talk to these networks from Crow. It only matters that, somewhere on your local network, someone has installed the necessary bridge device and software. With that in place, your Crow node will appear as a Meshtastic node on the Meshtastic network, and as a MeshCore node on the MeshCore network.
 
 Meshtastic and MeshCore messages are transported as third-party, unencrypted traffic across the AREDN network with messages tagged with the callsign of bridge.
 
-Raven does not link Meshtastic or MeshCore networks together between regions, and it does not link Meshtastic and MeshCore networks together even in the same region. AREDN can see your local Meshtasticore networks, and they can see you but not each other. Everything remains in your local area.
+Crow does not link Meshtastic or MeshCore networks together between regions, and it does not link Meshtastic and MeshCore networks together even in the same region. AREDN can see your local Meshtasticore networks, and they can see you but not each other. Everything remains in your local area.
 
 # Meshtastic
 

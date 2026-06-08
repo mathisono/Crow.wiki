@@ -1,10 +1,10 @@
 # Launching the app
 
-A Raven instance is unique to the node it's installed on. It's your place to send and receive message. This means you **must** be logged into your node to access Raven. If you are logged in, you'll see the Raven icon in the left hand icon bar.
+A Crow instance is unique to the node it's installed on. It's your place to send and receive message. This means you **must** be logged into your node to access Crow. If you are logged in, you'll see the Crow icon in the left hand icon bar.
 
 <img width="59" height="332" alt="App Icon" src="https://github.com/user-attachments/assets/fe11df72-a80c-41e9-9421-26091b3e393e" />
 
-Here you see the Raven icon outlined in red. Clicking this icon launches the Raven application in a new browser tab.
+Here you see the Crow icon outlined in red. Clicking this icon launches the Crow application in a new browser tab.
 
 # The Basics
 
@@ -14,13 +14,13 @@ Below is the main screen with each of the four main application areas circled in
 
 ## Channels (red)
 
-Channels are where you have conversations with other users of Raven (or Meshtastic or MeshCore). By default you have three channels:
+Channels are where you have conversations with other users of Crow (or Meshtastic or MeshCore). By default you have three channels:
 
 * AREDN
 * Meshtastic
 * MeshCore
 
-Of these AREDN is the default and is shared with everyone running Raven. It cannot be deleted and is a common place for everyone to start talking. However, you'll probably create more channels over time for specific topics or purposed, or for channels you want to share with Meshtastic or MeshCore users.
+Of these AREDN is the default and is shared with everyone running Crow. It cannot be deleted and is a common place for everyone to start talking. However, you'll probably create more channels over time for specific topics or purposed, or for channels you want to share with Meshtastic or MeshCore users.
 
 You can select different channels here just by clicking on their names.
 
