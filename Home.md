@@ -15,6 +15,7 @@ Crow is a decentralized mesh messaging platform for AREDN© with the ability to 
 > * [Bridges](Bridges)
 >> * [Meshtastic](Meshtastic)
 >> * [MeshCore](MeshCore)
+>> * [APRS](APRS)
 > * [UI Tweaks](UI-Tweaks)
 > * [Memory Use](Memory-Use)
 

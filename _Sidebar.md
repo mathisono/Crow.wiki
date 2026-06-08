@@ -11,6 +11,7 @@
 > * [Bridges](Bridges)
 >> * [Meshtastic](Meshtastic)
 >> * [MeshCore](MeshCore)
+>> * [APRS](APRS)
 > * [UI Tweaks](UI-Tweaks)
 > * [Memory Use](Memory-Use)
 
