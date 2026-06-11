@@ -59,7 +59,9 @@ Crow supports three APRS backend types. Choose the one that matches your station
 
 ### APRS-IS
 
-Connect to the internet APRS gateway. For **receive only**, no passcode is needed. To **transmit**, set a valid APRS-IS passcode and enable `tx_enabled`.
+Connect to the internet APRS gateway. This is the only backend that requires a **passcode** — see [APRS-IS Passcode](#aprs-is-passcode) below.
+
+For **receive only**, no passcode is needed (Crow defaults to `-1`, which gives read-only access). To **transmit**, set a valid APRS-IS passcode and enable `tx_enabled`.
 
 ```json
 "backend": {
@@ -72,9 +74,17 @@ Connect to the internet APRS gateway. For **receive only**, no passcode is neede
 }
 ```
 
+| Field | Default | Description |
+|---|---|---|
+| `host` | `rotate.aprs2.net` | APRS-IS server hostname |
+| `port` | `14580` | APRS-IS server port |
+| `passcode` | `-1` (read-only) | APRS-IS passcode for your callsign (required for TX) |
+| `filter` | *(none)* | Optional server-side filter (e.g. `b/N0CALL-4/N0CALL-7`) |
+| `tx_enabled` | `false` | Enable transmitting messages to APRS-IS |
+
 ### Dire Wolf KISS TCP
 
-Connect to a local Dire Wolf TNC via KISS-over-TCP:
+Connect to a local Dire Wolf TNC via KISS-over-TCP. **No passcode is needed** — authentication is handled by the TNC/radio path.
 
 ```json
 "backend": {
@@ -87,9 +97,17 @@ Connect to a local Dire Wolf TNC via KISS-over-TCP:
 }
 ```
 
+| Field | Default | Description |
+|---|---|---|
+| `host` | `127.0.0.1` | Dire Wolf host |
+| `port` | `8001` | KISS TCP port |
+| `kiss_port` | `0` | KISS port number (0–15) |
+| `path` | `[]` | Digipeater path (e.g. `["WIDE1-1", "WIDE2-1"]`) |
+| `tx_enabled` | `false` | Enable transmitting |
+
 ### TCP Text Stream (Xastir / YAAC)
 
-Connect to an APRS application that exposes a TNC2-style TCP text interface:
+Connect to an APRS application that exposes a TNC2-style TCP text interface. **No passcode is needed** — the connected application handles its own authentication to APRS-IS or RF.
 
 ```json
 "backend": {
@@ -99,6 +117,47 @@ Connect to an APRS application that exposes a TNC2-style TCP text interface:
   "tx_enabled": true
 }
 ```
+
+| Field | Default | Description |
+|---|---|---|
+| `host` | `127.0.0.1` | Application host |
+| `port` | `14580` | TCP text port |
+| `tx_enabled` | `false` | Enable transmitting |
+
+---
+
+## APRS-IS Passcode
+
+The APRS-IS passcode is a **numeric hash derived from your callsign** (without SSID). It is used only by the **APRS-IS backend** to authenticate for transmit access. The other backends (KISS TCP, TCP Text) do not use or need a passcode.
+
+### How it works
+
+When Crow connects to an APRS-IS server, it sends a login line:
+
+```
+user N0CALL-10 pass 12345 vers Raven 0.1
+```
+
+- If the passcode is **omitted or set to `-1`**, the server grants **read-only** access — you can receive APRS messages but cannot transmit.
+- If a **valid passcode** is provided and `tx_enabled` is `true`, the server grants **read-write** access.
+
+### Generating your passcode
+
+The APRS-IS passcode is a simple hash of your **base callsign** (without SSID). Many tools can generate it:
+
+- **Online:** Search for "APRS-IS passcode generator" (e.g. [aprs-passcode](https://apps.magicbug.co.uk/passcode/))
+- **Command line:** Various scripts exist — the algorithm is a public, well-known hash
+
+> **Note:** The passcode is not a security secret — it is a simple validation that you are using your own callsign. Anyone can compute the passcode for any callsign. APRS-IS transmissions are **public amateur radio traffic** and all standard FCC Part 97 rules apply.
+
+### When do you need a passcode?
+
+| Backend | Passcode needed? | Why |
+|---|---|---|
+| `aprsis` — receive only | ❌ No | Default passcode `-1` gives read-only access |
+| `aprsis` — transmit enabled | ✅ Yes | APRS-IS server requires valid passcode for write access |
+| `kiss_tcp` (Dire Wolf) | ❌ No | Direct TNC connection, no APRS-IS login |
+| `tcp_text` (Xastir/YAAC) | ❌ No | The application handles its own APRS-IS auth |
 
 ---
 
