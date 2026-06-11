@@ -8,6 +8,7 @@
 
 * [Advanced configuration](Advanced-Configuration)
 > * [Supernodes](Supernodes)
+> * [Strict Gatekeeper](Strict Gatekeeper)
 > * [Text Stores](Text-Stores)
 > * [USB Storage](USB-Storage)
 > * [Bridges](Bridges)
