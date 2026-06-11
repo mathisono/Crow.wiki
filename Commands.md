@@ -66,9 +66,15 @@ Set the image storage quota in megabytes (1–65536). Oldest images are pruned w
 
 ---
 
-## APRS Messaging
+## APRS Commands
 
-APRS messages are sent on the configured APRS channel (typically `APRS og==`). These are typed as regular messages, not slash commands. See [APRS](APRS) for full configuration details.
+### `/backends`
+
+List all configured APRS backends with their names, types, and connection status. See [APRS](APRS) for full configuration.
+
+### APRS Messaging
+
+APRS messages are sent on the configured APRS channel (typically `APRS og==`). These are typed as regular messages, not slash commands.
 
 | Syntax | Description |
 |---|---|
@@ -76,3 +82,4 @@ APRS messages are sent on the configured APRS channel (typically `APRS og==`). T
 | `#groupname message` | Send to all members of a configured group |
 | `#groupname CALL1, CALL2 message` | Send to an inline list of stations |
 | `join #groupname CALL1, CALL2 message` | Create/update a group and send |
+| `join #groupname backend=NAME CALL1 CALL2 message` | Create/update a group bound to a specific backend and send |

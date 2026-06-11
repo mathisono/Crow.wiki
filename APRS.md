@@ -1,6 +1,8 @@
 # APRS Bridge
 
-Crow can bridge APRS text messages through a configurable APRS backend, allowing AREDN nodes to send and receive messages with APRS stations. The default backend is **APRS-IS**, but Crow also supports **Dire Wolf KISS-over-TCP** and **Xastir/YAAC-style TCP text streams**.
+Crow can bridge APRS text messages through one or more configurable APRS backends, allowing AREDN nodes to send and receive messages with APRS stations. The default backend is **APRS-IS**, but Crow also supports **Dire Wolf KISS-over-TCP** and **Xastir/YAAC-style TCP text streams**.
+
+Crow supports **multi-backend** configurations — you can run multiple APRS connections simultaneously (e.g. an APRS-IS feed and a local Dire Wolf TNC) and bind different channels to different backends.
 
 > ⚠️ **Important:** APRS is public amateur-radio traffic. Keep transmit (`tx_enabled`) disabled until the station callsign, APRS-IS login/passcode or local TNC path, and operator control requirements are fully understood.
 
@@ -8,7 +10,9 @@ Crow can bridge APRS text messages through a configurable APRS backend, allowing
 
 ## Configuration
 
-Add an `aprs` block to your `crow.conf` and include an APRS channel in the `channels` array:
+Add an `aprs` block to your `crow.conf` and include an APRS channel in the `channels` array.
+
+### Single Backend (backward-compatible)
 
 ```json
 {
@@ -23,6 +27,7 @@ Add an `aprs` block to your `crow.conf` and include an APRS channel in the `chan
       "type": "aprsis",
       "host": "rotate.aprs2.net",
       "port": 14580,
+      "passcode": "-1",
       "tx_enabled": false
     },
     "groups": [
@@ -42,20 +47,63 @@ Add an `aprs` block to your `crow.conf` and include an APRS channel in the `chan
 }
 ```
 
+When a single `backend` key is used, Crow wraps it as `backends.default` internally.
+
+### Multi-Backend
+
+Use the `backends` (plural) key to define multiple named backends:
+
+```json
+{
+  "callsign": "N0CALL-10",
+  "aprs": {
+    "enabled": true,
+    "callsign": "N0CALL-10",
+    "channel": "APRS og==",
+    "default_group": "APRSgroup1",
+    "backends": {
+      "internet": {
+        "type": "aprsis",
+        "host": "rotate.aprs2.net",
+        "port": 14580,
+        "passcode": "12345",
+        "filter": "b/N0CALL-4/N0CALL-7",
+        "tx_enabled": true
+      },
+      "rf": {
+        "type": "kiss_tcp",
+        "host": "127.0.0.1",
+        "port": 8001,
+        "kiss_port": 0,
+        "path": ["WIDE1-1"],
+        "tx_enabled": true
+      }
+    },
+    "groups": []
+  },
+  "channels": [
+    { "namekey": "AREDN og==", "telemetry": false },
+    { "namekey": "APRS og==", "telemetry": false },
+    { "namekey": "APRS-RF og==", "telemetry": false, "backend": "rf" }
+  ]
+}
+```
+
 | Field | Description |
 |---|---|
 | `callsign` | Your station callsign with SSID |
 | `channel` | The Crow channel name that carries APRS traffic |
 | `default_group` | The group used when no group is specified |
 | `inline_max_members` | Maximum stations allowed in an inline address list |
-| `backend` | Connection details for the APRS backend (see below) |
+| `backend` | Single backend connection details (see below) — backward-compatible |
+| `backends` | Named multi-backend map (see [Multi-Backend](#multi-backend) above) |
 | `groups` | Pre-configured station groups for group messaging |
 
 ---
 
 ## Backends
 
-Crow supports three APRS backend types. Choose the one that matches your station setup.
+Crow supports three APRS backend types. Choose the one that matches your station setup. Use `/backends` in chat to list active backends and their connection status.
 
 ### APRS-IS
 
@@ -63,14 +111,29 @@ Connect to the internet APRS gateway. This is the only backend that requires a *
 
 For **receive only**, no passcode is needed (Crow defaults to `-1`, which gives read-only access). To **transmit**, set a valid APRS-IS passcode and enable `tx_enabled`.
 
+Single-backend form:
 ```json
 "backend": {
   "type": "aprsis",
   "host": "rotate.aprs2.net",
   "port": 14580,
-  "passcode": "REPLACE_WITH_APRS_IS_PASSCODE",
+  "passcode": "12345",
   "filter": "b/N0CALL-4/N0CALL-7",
   "tx_enabled": true
+}
+```
+
+Multi-backend form (`aprs.backends.<name>.passcode`):
+```json
+"backends": {
+  "internet": {
+    "type": "aprsis",
+    "host": "rotate.aprs2.net",
+    "port": 14580,
+    "passcode": "12345",
+    "filter": "b/N0CALL-4/N0CALL-7",
+    "tx_enabled": true
+  }
 }
 ```
 
@@ -135,7 +198,7 @@ The APRS-IS passcode is a **numeric hash derived from your callsign** (without S
 When Crow connects to an APRS-IS server, it sends a login line:
 
 ```
-user N0CALL-10 pass 12345 vers Raven 0.1
+user N0CALL-10 pass 12345 vers Crow 0.1
 ```
 
 - If the passcode is **omitted or set to `-1`**, the server grants **read-only** access — you can receive APRS messages but cannot transmit.
@@ -190,6 +253,41 @@ join #APRSgroup1 N0CALL-4, N0CALL-7 message text
 ```
 
 The `join` command creates the group if it does not exist, replaces its member list with the listed stations, and sends the message to all of them.
+
+### Bind a group to a specific backend
+
+```
+join #APRSgroup1 backend=rf N0CALL-4, N0CALL-7 message text
+```
+
+The `backend=NAME` option binds the group to a named backend. Without it, the group uses the channel's backend or the default.
+
+---
+
+## Per-Channel Backend Binding
+
+In a multi-backend setup, each channel can be bound to a specific backend using the `backend` field in the `channels` array:
+
+```json
+"channels": [
+  { "namekey": "APRS og==", "telemetry": false },
+  { "namekey": "APRS-RF og==", "telemetry": false, "backend": "rf" }
+]
+```
+
+Messages sent on `APRS-RF og==` will be routed through the `rf` backend. The main APRS channel is automatically bound to the first (default) backend.
+
+---
+
+## AREDN-Only Channels and Part 97
+
+APRS channels using the `og==` key (the AREDN open key) are **AREDN-only unencrypted channels**. This is the correct and expected configuration for APRS traffic because:
+
+- APRS messages are **public amateur radio traffic** governed by FCC Part 97
+- Part 97 prohibits encryption of amateur radio communications
+- The `og==` key ensures messages are transmitted in the clear over AREDN mesh
+
+All APRS channels should use `og==` unless you have a specific reason to use a different key.
 
 ---
 
