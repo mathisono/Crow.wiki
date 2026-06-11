@@ -7,6 +7,7 @@ We recommend choosing a node with the following characteristics:
 * Pick your primary node; the one which resolves from http://localnode.local.mesh to make it easy to see your messages.
 * Pick a node with plenty of RAM. RAM is used to store large shared messages (e.g. images).
 * Pick a node with plenty of FLASH. FLASH is used to persist messages.
+* Or pick a node with a USB port, and bring your own storage drive.
 
 # Installing the Crow package
 
