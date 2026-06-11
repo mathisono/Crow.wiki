@@ -12,6 +12,7 @@ Crow is a decentralized mesh messaging platform for AREDN© with the ability to 
 
 * [Advanced configuration](Advanced-Configuration)
 > * [Supernodes](Supernodes)
+> * [Strict Gatekeeper](Strict Gatekeeper)
 > * [Text Stores](Text-Stores)
 > * [USB Storage](USB-Storage)
 > * [Bridges](Bridges)
