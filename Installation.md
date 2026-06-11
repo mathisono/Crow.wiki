@@ -22,6 +22,3 @@ The first time you install Crow, it may take a little time to complete as it mus
 
 Once installed you can start using it (see [Getting Started](Getting-Started)).
 
-# Updates
-
-During alpha testing (i.e. now) Crow with attempt to auto-update itself once per day.
