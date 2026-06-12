@@ -14,6 +14,7 @@
 >> * [Meshtastic](Meshtastic)
 >> * [MeshCore](MeshCore)
 >> * [APRS](APRS)
+> * [Strict Gatekeeper](Strict-Gatekeeper)
 > * [UI Tweaks](UI-Tweaks)
 > * [Memory Use](Memory-Use)
 
