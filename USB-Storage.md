@@ -136,3 +136,46 @@ When USB storage is first enabled, Crow automatically copies existing data from 
 - Winlink forms (`/usr/local/crow/winlink/forms/` → `/mnt/crow/winlink/forms/`)
 
 Only missing files are copied — existing files on the USB drive are not overwritten.
+
+---
+
+## Degraded Mode
+
+Crow periodically verifies that the USB volume is mounted, writable, and has enough free space. If the check fails, the platform switches to **degraded mode**:
+
+- The core service remains running.
+- The user is alerted that storage is degraded.
+- Temporary fallback storage is used under `/tmp/apps/crow/degraded`.
+- Image uploads fall back to `/tmp/apps/crow/images`.
+
+This protects the node from a hard failure when a USB stick is removed, fails, or fills up. Crow will continue operating from internal storage and clearly report that persistence is degraded until the external storage is restored.
+
+| Check | Interval | Action on failure |
+|---|---|---|
+| Mount / writable | ~1 minute | Switch to degraded, alert user |
+| Free space ≥ `min_free_mb` | ~1 minute | Switch to degraded, alert user |
+| Image quota | ~5 minutes | Prune oldest images until under quota |
+
+To recover from degraded mode, fix the USB issue (replug, check filesystem) and run `/storage usb enable` again.
+
+---
+
+## Storage Layout
+
+When USB storage is healthy, Crow uses:
+
+| Path | Purpose |
+|---|---|
+| `/mnt/crow/data` | JSON state, message stores, node database, platform data |
+| `/mnt/crow/winlink/forms` | Winlink and form storage |
+| `/mnt/crow/images` | Persistent uploaded images |
+
+The Crow runtime, package files, and minimal configuration remain on internal node storage. **Do not move the Crow core application files to the USB drive** — external storage is only the data layer.
+
+---
+
+## Operator Notes
+
+- External storage should only be used as the data layer. The Crow core should remain on the node.
+- If external storage is not available, Crow keeps running from internal storage and clearly reports degraded persistence.
+- The image cleanup policy removes the oldest files first and only acts inside the Crow-managed image directory.

@@ -1,6 +1,62 @@
 # Slash Commands
 
-Crow supports slash commands typed into the message composer. These commands control channels, storage, and other node functions.
+Crow supports slash commands typed into the message composer. These commands control channels, groups, storage, APRS backends, and other node functions.
+
+---
+
+## General Commands
+
+### `/help`
+
+Show the built-in help text listing available slash commands.
+
+---
+
+## Join / Leave Commands
+
+### `/join #name`
+### `/join %name`
+
+Join or create a channel.
+
+- `#name` creates or joins a shared-key channel (Meshtastic + MeshCore + AREDN).
+- `%name` creates or joins an AREDN-only channel using the unencrypted `og==` key.
+
+### `/join #name CALL1 CALL2 message`
+
+Create or update an APRS group, create the corresponding AREDN-only channel, and send an initial message to the listed callsigns.
+
+Callsigns must contain at least one digit (e.g. `KN6PLV`, `KJ6DZB-4`). Plain words are treated as message text.
+
+Example:
+```
+/join #TacNet KN6PLV KJ6DZB-4 radio check
+```
+
+### `/join #name backend=NAME CALL1 CALL2 message`
+
+Same as above, but binds the APRS group and channel to a specific named backend.
+
+Example:
+```
+/join #TacNet backend=direwolf1 KN6PLV KJ6DZB-4 radio check
+```
+
+### `/leave #name`
+
+Leave a channel and remove the matching APRS group if one exists.
+
+```
+/leave #TacNet
+```
+
+---
+
+## Group Commands
+
+### `/groups`
+
+List all configured APRS groups and their members.
 
 ---
 
@@ -68,13 +124,29 @@ Set the image storage quota in megabytes (1–65536). Oldest images are pruned w
 
 ## APRS Commands
 
-### `/backends`
+### `/backend` / `/backends`
 
-List all configured APRS backends with their names, types, and connection status. See [APRS](APRS) for full configuration.
+List all configured APRS backends with their names, types, and connection status. Both forms are aliases. See [APRS](APRS) for full configuration.
 
-### APRS Messaging
+---
 
-APRS messages are sent on the configured APRS channel (typically `APRS og==`). These are typed as regular messages, not slash commands.
+## Export Commands
+
+### `/export`
+### `/export text`
+### `/export csv`
+
+Export the current selected channel's message log.
+
+- Default format is plain text.
+- CSV export uses timestamp, from, and message fields.
+- Requires a selected channel with at least one message.
+
+---
+
+## APRS Chat Commands
+
+APRS messages are sent on the configured APRS channel (typically `APRS og==`). These are typed as **regular messages** (no leading slash), not slash commands.
 
 | Syntax | Description |
 |---|---|
@@ -83,3 +155,5 @@ APRS messages are sent on the configured APRS channel (typically `APRS og==`). T
 | `#groupname CALL1, CALL2 message` | Send to an inline list of stations |
 | `join #groupname CALL1, CALL2 message` | Create/update a group and send |
 | `join #groupname backend=NAME CALL1 CALL2 message` | Create/update a group bound to a specific backend and send |
+
+See [APRS](APRS) for full configuration and backend setup.
