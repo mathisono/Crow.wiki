@@ -15,7 +15,7 @@
 >> * [MeshCore](MeshCore)
 >> * [APRS](APRS)
 >> * [LoRa Gateway Tags](LoRa-Gateway-Tags)
-> * [Strict Gatekeeper Mode](Strict-Gatekeeper-Mode)
+> * [Strict Gatekeeper](Strict-Gatekeeper)
 > * [UI Tweaks](UI-Tweaks)
 > * [Memory Use](Memory-Use)
 

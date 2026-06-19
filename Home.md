@@ -1,6 +1,6 @@
 <img width="183" height="61" alt="Logo" src="https://github.com/user-attachments/assets/847d1ab6-c95f-4ecc-b237-9c119cd608ee" />
 
-Crow is a decentralized mesh messaging platform for an AREDN© node with the ability to manage group messaging. Network messaging text/files/forms on AREDN network, APRS ptp / ptmp message groups, Meshcore/Meshtastic message. Strict Gatekeeper Mode for auto forwarding meshcore/meshtastic message to AREDN. 
+Crow is a decentralized mesh messaging platform for an AREDN© node with the ability to manage group messaging. Network messaging text/files/forms on AREDN network, APRS ptp / ptmp message groups, Meshcore/Meshtastic message. Strict Gatekeeper for auto forwarding meshcore/meshtastic message to AREDN. 
 
 * [Installation](Installation)
 * [Getting Started](Getting-Started)
@@ -19,7 +19,7 @@ Crow is a decentralized mesh messaging platform for an AREDN© node with the abi
 >> * [MeshCore](MeshCore)
 >> * [APRS](APRS)
 >> * [LoRa Gateway Tags](LoRa-Gateway-Tags)
-> * [Strict Gatekeeper Mode](Strict-Gatekeeper-Mode)
+> * [Strict Gatekeeper](Strict-Gatekeeper)
 > * [UI Tweaks](UI-Tweaks)
 > * [Memory Use](Memory-Use)
 

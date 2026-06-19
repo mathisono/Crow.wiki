@@ -1,26 +1,38 @@
 # Strict Gatekeeper
 
-Strict Gatekeeper is Crow's fail-closed safety layer for bridge traffic entering Crow from Meshtastic or MeshCore before that traffic can be forwarded into AREDN or other amateur-radio paths.
+Strict Gatekeeper is Crow's optional fail-closed safety layer for bridge traffic entering Crow from Meshtastic or MeshCore before that traffic is forwarded into AREDN or other amateur-radio paths.
 
-It is intended for gateways where Crow may act like a message-forwarding station. The basic idea is simple:
+It is a software safety guard. It does not replace the control operator and it is not a legal-compliance engine. Its job is to make Crow's automatic or semi-automatic forwarding behavior easier to supervise under U.S. amateur-radio Part 97 expectations.
 
-> If the gateway cannot identify the sender and cannot confirm the traffic is plain text that fits local operator policy, Crow should not forward it.
+## Plain-English purpose
 
-Strict Gatekeeper is not a legal-compliance engine and it does not replace the control operator. It is an operator safety control that helps prevent Crow from becoming a blind automatic relay for unknown, encrypted, non-text, or non-amateur traffic.
+Strict Gatekeeper answers one question before Crow forwards traffic from Meshtastic or MeshCore into the amateur/AREDN side:
 
-## What Strict Gatekeeper does
+> "Is this something I am willing to let my gateway station retransmit?"
 
-When enabled, Strict Gatekeeper checks bridged Meshtastic and MeshCore traffic before the normal Crow router forwards it onward.
+If the answer is no, the packet is dropped before it enters the routing queue.
+
+## What happens when you flip it on
+
+Once `strict_gatekeeper.enabled` is `true`, every bridged Meshtastic or MeshCore message is checked at `router.uc:queue()` before reaching the AREDN forwarding path. The checks are applied in order; the first failure drops the packet.
 
 | Check | What Crow looks for | Pass behavior | Fail behavior |
 | --- | --- | --- | --- |
-| Strict mode enabled | `strict_gatekeeper.enabled` is `true` | Gatekeeper policy is applied. | If disabled, normal routing behavior applies. |
-| Gateway callsign | `strict_gatekeeper.gateway_callsign` or fallback `callsign` | Accepted messages can be marked with the gateway callsign. | If strict mode is on and no valid gateway callsign exists, traffic is dropped. |
-| Sender identity | Sender name or metadata contains a simple callsign-looking token. | Sender callsign is extracted and used in annotation. | Traffic is dropped as unidentified. |
-| Whitelist | Sender callsign is in `allowed_callsigns`, when the list is not empty. | Traffic may continue. | Traffic is dropped as not whitelisted. |
-| Text only | Message contains `data.text_message`. | Text may continue. | Non-text bridge traffic is dropped. |
-| No encrypted bridge forwarding | Meshtastic encrypted packet is detected before bridge forwarding. | Plain packets continue to text validation. | Encrypted packet is dropped. |
-| Gateway annotation | Accepted traffic is rewritten as `[SENDER via GATEWAY] message`. | Downstream users see source and gateway. | Not applicable. |
+| Encrypted ingress | Meshtastic encrypted packet detected before bridge forwarding | Continue to text check. | Packet dropped. No decrypt attempt. |
+| Text-only | Message contains `data.text_message` | Continue to identity check. | Non-text bridge traffic dropped. |
+| Sender identity | Sender name/metadata contains a US-style callsign token | Callsign extracted and used downstream. | Dropped as unidentified. |
+| Whitelist | Sender callsign appears in `allowed_callsigns` (when non-empty) | Continue. | Dropped as not whitelisted. |
+| Gateway annotation | Accepted text is rewritten as `[SENDER via GATEWAY] message` | Forwarded into AREDN with attribution. | n/a |
+
+When disabled, the router uses normal behavior with no extra checks.
+
+## Where it sits in the code
+
+- `gatekeeper.uc` — policy engine
+- `router.uc:157` — the single enforcement call: `gatekeeper.filterInboundBridge(msg)` runs on every queued `meshtastic` or `meshcore` message
+- `STRICT_GATEKEEPER.md` in the repo root — developer-facing source-of-truth notes
+
+There is no second enforcement point. Backends never call the gatekeeper directly — the router does it once on every queued bridge message, which is also why the `[SENDER via GATEWAY]` annotation never stacks.
 
 ## Example configuration
 
@@ -35,37 +47,48 @@ When enabled, Strict Gatekeeper checks bridged Meshtastic and MeshCore traffic b
 }
 ```
 
-## Configuration fields
+### Configuration fields
 
 | Field | Type | Required? | Description | Recommended use |
 | --- | --- | --- | --- | --- |
-| `enabled` | boolean | Yes | Turns Strict Gatekeeper on or off. | Use `true` for public, event, or unattended bridge gateways. |
-| `gateway_callsign` | string | Strongly recommended | Callsign used to identify the forwarding gateway. | Use the gateway/control operator callsign. |
-| `allowed_callsigns` | array of strings | Optional | Whitelist of callsigns allowed to use the bridge. | Use a whitelist for real deployments. Empty means “any valid-looking callsign may pass.” |
+| `enabled` | boolean | Yes | Turns Strict Gatekeeper on or off. | `true` for public, event, or unattended bridge gateways. |
+| `gateway_callsign` | string | Strongly recommended | Callsign used to identify the forwarding gateway in annotations. | Use the gateway/control operator callsign. Falls back to top-level `callsign`. |
+| `allowed_callsigns` | array of strings | Optional | Whitelist of callsigns allowed to use the bridge. Empty means "any valid-looking callsign may pass." | Use a whitelist for real deployments. |
 
 ## How messages are rewritten
 
 Accepted bridge traffic is rewritten so the forwarded text identifies both the apparent sender and the gateway station.
 
-Original bridged text:
+Original bridged text from `KJ6DZB`:
 
 ```text
 radio check from the hill
 ```
 
-Forwarded by gateway `W6XYZ` after identifying sender `KJ6DZB`:
+Forwarded by gateway `W6XYZ`:
 
 ```text
 [KJ6DZB via W6XYZ] radio check from the hill
 ```
 
-This makes the forwarding path visible to downstream users and helps the gateway operator review what was forwarded.
+This makes the forwarding path visible to downstream users and gives the gateway operator something audit-friendly.
 
-## Why this matters for Part 97 automatic forwarding
+## Forwarding decision table
 
-Crow can connect non-amateur mesh transports, such as Meshtastic or MeshCore, to AREDN or other amateur-radio paths. When Crow forwards a message automatically, the gateway station may transmit content that did not originate from the control operator sitting at the gateway.
+| Incoming traffic | Strict Gatekeeper off | Strict Gatekeeper on | Why |
+| --- | --- | --- | --- |
+| Plain text from Meshtastic/MeshCore with valid callsign-like sender | Routed normally. | Allowed, annotated. | Plain-text, identifiable. |
+| Plain text from allowed callsign | Routed normally. | Allowed, annotated. | Sender is on the approved list. |
+| Plain text from callsign not in whitelist | Routed normally. | Dropped when whitelist is configured. | Gateway policy restricts who may use the bridge. |
+| Plain text with no callsign-looking sender | Routed normally. | Dropped. | Sender is not sufficiently identified. |
+| Encrypted Meshtastic packet | Decrypted/handled by normal Meshtastic logic. | Dropped before bridge forwarding. | Avoids forwarding obscured traffic into amateur paths. |
+| MeshCore/Meshtastic non-text payload | Routed/handled normally depending on app behavior. | Dropped. | Strict bridge policy is text-only. |
+| Native Crow/AREDN-originated message | Routed normally. | Not treated as bridge ingress. | Gatekeeper is for bridge ingress only. |
+| Already annotated gateway traffic | Routed normally. | Allowed if it already carries this gateway's identity. | Avoids double-wrapping. |
 
-That creates a practical Part 97 concern:
+## Why this matters for Part 97 auto-forwarding
+
+Crow can connect non-amateur mesh transports (Meshtastic, MeshCore) to AREDN or other amateur-radio paths. When Crow automatically forwards a message, the gateway station may transmit content that did not originate from the control operator at the gateway. That creates real Part 97 concerns:
 
 - amateur transmissions need responsible station control;
 - messages should not be obscured/encrypted for the purpose of hiding meaning;
@@ -73,11 +96,11 @@ That creates a practical Part 97 concern:
 - third-party and automatically forwarded messages need operator attention;
 - a gateway should not blindly retransmit unknown traffic.
 
-Strict Gatekeeper gives the Crow gateway an enforceable policy point before forwarding occurs.
+Strict Gatekeeper gives the gateway an enforceable policy point before forwarding occurs.
 
-## Part 97 concepts in plain language
+### Part 97 concepts in plain language
 
-| Part 97 concept | Plain-English meaning | Why a Crow gateway cares | How Strict Gatekeeper helps |
+| Part 97 concept | Plain meaning | Why a Crow gateway cares | How Strict Gatekeeper helps |
 | --- | --- | --- | --- |
 | Control operator | A licensed operator is responsible for station transmissions. | A bridge does not remove operator responsibility. | Requires/uses a gateway callsign and creates visible gateway attribution. |
 | Automatic control | A station may transmit without a human pressing send only where the rules allow it. | Crow may automatically forward traffic once configured. | Filters traffic before it reaches the forwarding path. |
@@ -87,79 +110,52 @@ Strict Gatekeeper gives the Crow gateway an enforceable policy point before forw
 | Station identification | Transmissions should identify responsible stations. | Downstream users need to know who originated and who forwarded. | Rewrites messages as `[SENDER via GATEWAY] ...`. |
 | Operator accountability | The gateway owner should be able to explain what crossed the bridge. | Logs and message annotation matter during events. | Drops policy failures and makes accepted traffic easier to audit. |
 
-## Forwarding decision table
-
-| Incoming traffic | Strict Gatekeeper off | Strict Gatekeeper on | Why |
-| --- | --- | --- | --- |
-| Plain text from Meshtastic/MeshCore with valid callsign-like sender | Routed normally. | Allowed and annotated. | Plain-text, identifiable bridge traffic. |
-| Plain text from allowed callsign | Routed normally. | Allowed and annotated. | Sender is on the operator-approved list. |
-| Plain text from callsign not in whitelist | Routed normally. | Dropped when whitelist is configured. | Gateway policy restricts who may use the bridge. |
-| Plain text with no callsign-looking sender | Routed normally. | Dropped. | Sender is not sufficiently identified. |
-| Encrypted Meshtastic packet | May be handled by normal Meshtastic logic. | Dropped before bridge forwarding. | Avoids forwarding obscured traffic into amateur paths. |
-| MeshCore/Meshtastic non-text payload | Routed or handled normally depending on app behavior. | Dropped at gatekeeper. | Strict bridge policy is text-only. |
-| Native Crow/AREDN-originated message | Routed normally. | Not treated as Meshtastic/MeshCore ingress. | Gatekeeper is for bridge ingress, not all local messages. |
-| Already annotated gateway traffic | Routed normally. | Allowed if it is already from this gateway identity. | Avoids double-wrapping accepted gateway text. |
-
 ## Callsign matching limits
 
-The current callsign matcher intentionally uses a simple U.S.-style callsign token:
+The built-in callsign matcher intentionally uses a simple U.S.-style callsign token:
 
 ```text
 1 or 2 letters + 1 number + 1 to 3 letters
 ```
 
-Examples likely to pass:
+Examples likely to pass: `KJ6DZB`, `KN6PLV`, `W6XYZ`.
 
-```text
-KJ6DZB
-KN6PLV
-W6XYZ
-```
+Examples likely to fail: `Tactical 1`, `Net Control`, `Portable Hill`, `DX1ABC/P`.
 
-Examples likely to fail:
-
-```text
-Tactical 1
-Net Control
-Portable Hill
-DX1ABC/P
-```
-
-This is conservative by design. For international callsigns, special-event callsigns, tactical labels, or suffix-heavy formats, the validator should be intentionally expanded rather than casually loosened.
+This is conservative by design. For international callsigns, special-event callsigns, tactical labels, or suffix-heavy formats, expand the validator deliberately rather than loosening it.
 
 ## Recommended operating modes
 
-| Deployment | Recommended Strict Gatekeeper setting | Notes |
+| Deployment | Recommended setting | Notes |
 | --- | --- | --- |
-| Private software lab with no RF or AREDN forwarding | Optional | Useful for testing, but lower risk if nothing leaves the lab. |
-| AREDN-only amateur deployment | Enable with `gateway_callsign` | Helps keep gateway identity visible. |
+| Private lab, no RF or AREDN forwarding | Optional | Useful for testing; lower risk if nothing leaves the lab. |
+| AREDN-only amateur deployment | Enable with `gateway_callsign` | Keeps gateway identity visible. |
 | Public Meshtastic-to-AREDN bridge | Enable with `gateway_callsign` and `allowed_callsigns` | Avoids becoming a public blind relay. |
 | MeshCore-to-AREDN bridge | Enable with whitelist | MeshCore identity should be constrained before forwarding. |
 | Emergency/event bridge | Enable with a preloaded whitelist | Tie the bridge to assigned operators/callsigns. |
-| Unattended gateway | Enable, whitelist, and monitor logs | Best fit for fail-closed behavior. |
+| Unattended gateway | Enable, whitelist, monitor logs | Best fit for fail-closed behavior. |
 
-## What Strict Gatekeeper does not do
+## What Strict Gatekeeper does NOT do
 
-Strict Gatekeeper is a bridge policy tool, not a full identity or legal compliance system.
+Strict Gatekeeper is a bridge policy tool, not a full identity or legal-compliance system.
 
-It does **not**:
+It does not:
 
-- prove that a person legally owns a callsign;
+- prove a person legally owns a callsign;
 - verify a callsign against FCC/ULS records;
-- bind a callsign to a Meshtastic node ID;
-- bind a callsign to a MeshCore public key;
+- bind a callsign to a Meshtastic node ID or a MeshCore public key;
 - decide whether a band, emission, bandwidth, or automatic-control segment is legal;
 - approve third-party traffic;
 - make encrypted content lawful for amateur forwarding;
 - replace the station licensee or control operator.
 
-For stronger event or public deployments, pair `allowed_callsigns` with known Meshtastic node IDs or MeshCore public keys as a future hardening step.
+For stronger event/public deployments, pair `allowed_callsigns` with known Meshtastic node IDs or MeshCore public keys as a hardening step. That is a future direction.
 
 ## Logging and review
 
-Strict Gatekeeper uses Crow's debug logging paths for drop messages. On OpenWrt or AREDN nodes, confirm that logs are captured by the service manager, `logd`, or your deployment wrapper before relying on logs for after-action review.
+Strict Gatekeeper uses Crow's `DEBUG0` / `DEBUG1` channels for drop messages. On OpenWrt or AREDN nodes, confirm that logs are captured by the service manager or `logd` before relying on them for after-action review.
 
-Useful things to log or verify during operations:
+Useful things to verify during operations:
 
 | Item | Why it matters |
 | --- | --- |
@@ -167,61 +163,23 @@ Useful things to log or verify during operations:
 | Whitelist loaded | Confirms the bridge is not open to everyone. |
 | Drop counts | Shows whether unknown or encrypted traffic is trying to cross. |
 | Accepted message examples | Confirms annotation is readable and useful. |
-| Operator review time | Supports after-action review and troubleshooting. |
-
-## Source/code release checks
-
-Use these checks in the Crow repo before claiming Strict Gatekeeper is active in a build:
-
-```text
-grep -n "strict_gatekeeper" gatekeeper.uc config.uc
-grep -n "allowed_callsigns" gatekeeper.uc
-grep -n "filterInboundBridge" gatekeeper.uc router.uc
-grep -n "setGatekeeper\|config._gatekeeper" config.uc router.uc meshtastic.uc
-grep -n "drop encrypted Meshtastic" meshtastic.uc
-```
-
-Expected wiring:
-
-| File | Expected role |
-| --- | --- |
-| `gatekeeper.uc` | Implements strict-mode callsign checks, whitelist checks, annotation, and bridge filtering. |
-| `config.uc` | Imports and initializes gatekeeper, stores it as `config._gatekeeper`, and passes it to the router. |
-| `router.uc` | Calls `gatekeeper.filterInboundBridge(msg)` before queuing Meshtastic/MeshCore ingress. |
-| `meshtastic.uc` | Drops encrypted Meshtastic packets early when strict mode is enabled. |
-| `STRICT_GATEKEEPER.md` | Source-repo operator note. |
-| `Strict-Gatekeeper.md` | Wiki operator documentation page. |
-
-## Operator checklist
-
-Before enabling a real bridge:
-
-1. Set the gateway callsign.
-2. Decide whether the bridge is public, event-only, or private.
-3. Populate `allowed_callsigns` for any real public/event deployment.
-4. Confirm Meshtastic/MeshCore users have callsign-bearing names.
-5. Confirm logs are captured.
-6. Send a test message and verify the `[SENDER via GATEWAY]` annotation.
-7. Confirm encrypted traffic is not forwarded.
-8. Confirm non-text packets are dropped.
-9. Review Part 97 responsibilities for your actual deployment path.
 
 ## Part 97 rule anchors for operators
 
-Review the current FCC/eCFR text directly for operational decisions. Commonly relevant sections include:
+Review the current FCC/eCFR text directly. The most relevant sections:
 
-- 47 CFR § 97.109 — station control and automatic control
-- 47 CFR § 97.113 — prohibited transmissions
+- 47 CFR § 97.109 — station control / automatic control
+- 47 CFR § 97.113 — prohibited transmissions, including obscured meaning and automatic retransmission limits
 - 47 CFR § 97.115 — third-party communications
 - 47 CFR § 97.119 — station identification
 - 47 CFR § 97.219 — message forwarding systems
 - 47 CFR § 97.221 — automatically controlled digital stations
-- 47 CFR § 97.309 — RTTY/data emission codes and public documentation of digital techniques
+- 47 CFR § 97.309 — RTTY/data emission codes and public documentation
 
-Main Part 97 page:
+Main eCFR page: https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97
 
-https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97
+## Related
 
-## Short version
-
-Strict Gatekeeper is the switch that makes Crow stop acting like a blind bridge. It forces Meshtastic/MeshCore ingress to be plain-text, callsign-identifiable, and optionally whitelisted before Crow forwards it toward AREDN/amateur-radio paths.
+- [`STRICT_GATEKEEPER.md`](https://github.com/mathisono/Crow/blob/main/STRICT_GATEKEEPER.md) — developer source-of-truth notes
+- [`gatekeeper.uc`](https://github.com/mathisono/Crow/blob/main/gatekeeper.uc) — implementation
+- [LoRa Gateway Tags](LoRa-Gateway-Tags) — outbound-side tagging that complements gatekeeper attribution

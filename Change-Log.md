@@ -4,6 +4,22 @@ Chronological record of code and documentation changes to the Crow project. New 
 
 ---
 
+## 2026-06-18
+
+### Wiki: consolidate Strict Gatekeeper pages; rewrite LoRa Gateway Tags
+
+- Merged `Strict-Gatekeeper-Mode.md` into a single canonical `Strict-Gatekeeper.md` page. The two pages were near-duplicates; the canonical page now covers operator purpose, runtime behavior when enabled, configuration, decision tables, Part 97 mapping, callsign matching limits, recommended modes, and rule anchors.
+- Removed `Strict-Gatekeeper-Mode.md`. Updated `Home.md` and `_Sidebar.md` to point at the consolidated page.
+- Rewrote `LoRa-Gateway-Tags.md` to remove all references to the deleted MeshCore TNC/KISS backend (`meshcore_tnc.uc` and friends were removed from the repo on the same day in commit `d976fc5`). The page now documents the actual current state: `lora_outbound_text.uc` + `meshtastic_tagged.uc` + `meshcore_tagged.uc` (added today), opt-in via import swap in `router.uc`. Adds a clear "what's not yet tagged" table for the experimental TCP backends.
+
+### Crow: add `meshcore_tagged.uc`; harden `meshtastic_tagged.uc`
+
+- New `meshcore_tagged.uc` mirrors `meshtastic_tagged.uc`. Wraps the production `meshcore.uc` UDP backend and prepends `CALLSIGN@MCGW>` (or `MCG2`, `MCG3`, ...) to outbound text via `lora_outbound_text.prepare()`.
+- Both tagged wrappers now correctly re-export `enabled` so `router.uc:meshcore.enabled` / `meshtastic.enabled` still reflect backend state after the import swap.
+- Tagged wrappers stay opt-in. Default `router.uc` still imports the raw backends; flipping requires editing the two `import` lines.
+
+---
+
 ## 2026-06-11
 
 ### Restore APRS multi-backend implementation
