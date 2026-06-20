@@ -1,6 +1,6 @@
-You should only enable the Meshtastic bridge if you have an appropriate Meshtastic device connected to the LAN interface on your Crow node.
-
 # Meshtastic Bridge
+
+You should only enable the Meshtastic bridge if you have an appropriate Meshtastic device connected to the LAN interface on your Crow node. For configuration details, see [Configuration](Configuration).
 
 ## Hardware
 
@@ -20,44 +20,14 @@ Once built and configured as a Meshtastic device, we must configure it to work w
 4. Set a static IP address on the Raspberry Pi. Without this setting, on reboot, **meshtasticd** will start running before the node has an IP from your DHCP server and will never notice when it eventually gets one. Consequently you will never receive any UDP traffic from the device.
 5. Reboot
 
-# Crow Configuration
+## Crow Configuration
 
-To enable the Meshtastic bridge, edit `crow.conf.override` (see [Advanced Configuration](Advanced-Configuration) for details) and add the following as a top-level JSON key:
+To enable the Meshtastic bridge, add the configuration shown in [Configuration — Meshtastic Bridge](Configuration#meshtastic-bridge).
 
-```
-"meshtastic": {},
-```
+As a quick reference, you'll add the `"meshtastic": {}` key and optionally bind channels to it.
 
-Essentially paste that line immediately after the first opening **{** in the file. Do not delete anything already in this file.
+Crow will now be configured to receive Meshtastic traffic from the Meshtastic device connected to the node's LAN network and forward traffic to the same Meshtastic device when necessary.
 
-The final override file **might** look something like this, with the new "meshtastic" entry near the top; but your file might be different. What matters is that the meshtastic entry has been added in the correct place.
-
-```
-{
-  "meshtastic": {},
-  "channels": [
-    {
-      "namekey": "AREDN og==",
-      "telemetry": true
-    },
-    {
-      "namekey": "LongFast AQ==",
-      "telemetry": true,
-      "meshtastic": true
-    },
-    {
-      "namekey": "MeshCore izOH6cXN6mrJ5e26oRXNcg=="
-    }
-  ]
-}
-```
-
-Restart Crow by typing `/etc/init.d/crow restart`.
-
-Crow will now be configured to received Meshtastic traffic from the Meshtastic device connected to the node's LAN network, and will forward traffic to the same Meshtastic device when necessary.
-
-**Note:** Meshtastic uses a multicast address to send and receive messages, so you don't need to specify an address in your configuration.
-
-# Meshtastic Channel Setting
+## Meshtastic Channel Setting
 
 Any Crow instance on your AREDN network can now receive Meshtastic messages. However your Crow Meshtastic channel ID must also match the Meshtastic modem preset of this device for this to happen (see https://meshtastic.org/docs/configuration/radio/lora/#modem-preset). If you don't see any messages, this is probably why.

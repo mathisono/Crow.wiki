@@ -10,7 +10,7 @@ Crow supports **multi-backend** configurations — you can run multiple APRS con
 
 ## Configuration
 
-Add an `aprs` block to your `crow.conf` and include an APRS channel in the `channels` array.
+See [Configuration — APRS Bridge](Configuration#aprs-bridge) for the complete reference. Below are the primary backend types and group settings.
 
 ### Single Backend (backward-compatible)
 

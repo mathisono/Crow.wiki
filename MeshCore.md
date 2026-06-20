@@ -56,22 +56,10 @@ cd MeshCore2Net
 
 Assuming everything goes well, the bridge will now be running, and will run as a service even after a reboot.
 
-# Crow Configuration
+## Crow Configuration
 
-To enable the MeshCore bridge, edit `crow.conf.override` (see [Advanced Configuration](Advanced-Configuration) for details) and add the following as a top-level JSON key:
+To enable the MeshCore bridge, add the configuration shown in [Configuration — MeshCore Bridge](Configuration#meshcore-bridge).
 
-```
-"meshcore": {}
-```
+As a quick reference, you'll add the `"meshcore": {}` key to enable the bridge.
 
-If the override file contains no other changes it would look like this:
-
-```
-{
-  "meshcore: {}
-}
-```
-
-Restart Crow by typing `/etc/init.d/crow restart`.
-
-Crow will now be configured to received MeshCore traffic from the MeshCore device connected to the node's LAN network, and will forward traffic to the same MeshCore device when necessary.
+Crow will then receive MeshCore traffic from the MeshCore device connected to the node's LAN network and forward traffic to the same MeshCore device when necessary.

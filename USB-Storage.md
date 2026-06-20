@@ -101,27 +101,7 @@ Example:
 
 ## Configuration
 
-USB storage can also be pre-configured in `crow.conf.override`:
-
-```json
-{
-  "storage": {
-    "mode": "usb",
-    "mountpoint": "/mnt/crow",
-    "label": "CROWDATA",
-    "device": "/dev/sda1",
-    "image_quota_mb": 64,
-    "min_free_mb": 16
-  }
-}
-```
-
-| Field | Default | Description |
-|---|---|---|
-| `mode` | `internal` | `internal` or `usb` |
-| `mountpoint` | `/mnt/crow` | Where the USB drive is mounted |
-| `label` | `CROWDATA` | Filesystem label used when formatting |
-| `device` | auto-detect | Force a specific block device |
+USB storage can also be pre-configured in `crow.conf.override`. See [Configuration — USB Storage](Configuration#usb-storage) for the complete configuration reference and all available options.
 | `image_quota_mb` | `64` | Maximum MB for image storage |
 | `min_free_mb` | `16` | Minimum free space required on the drive |
 

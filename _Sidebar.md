@@ -6,7 +6,9 @@
 
 * [Integrating with other mesh platforms](Integrations)
 
-* [Advanced configuration](Advanced-Configuration)
+* [Configuration Reference](Configuration)
+
+* [Advanced Topics](Advanced-Configuration)
 > * [Supernodes](Supernodes)
 > * [Text Stores](Text-Stores)
 > * [USB Storage](USB-Storage)
