@@ -209,6 +209,64 @@ Enable this option only on channels where you want form support.
 
 ---
 
+## Exporting Channel Messages
+
+You can export the message history of any channel in text or CSV format for archival, analysis, or sharing.
+
+### Export Text Format
+
+Export the current channel's messages as plain text:
+
+```
+/export
+```
+
+or explicitly:
+
+```
+/export text
+```
+
+This exports all messages from the currently selected channel in plain-text format. The output is human-readable with timestamps and sender information.
+
+### Export CSV Format
+
+Export the current channel's messages as comma-separated values:
+
+```
+/export csv
+```
+
+CSV format includes three columns:
+- **Timestamp** — When the message was sent (ISO 8601 format)
+- **From** — Sender callsign or node identifier
+- **Message** — Message text
+
+CSV format is useful for:
+- Importing into spreadsheets (Excel, Google Sheets, etc.)
+- Data analysis or filtering
+- Archival in structured format
+- Programmatic processing
+
+### Export Requirements
+
+- **Selected channel required** — You must have a channel open/selected
+- **At least one message** — The channel must contain at least one message to export
+- **File output** — Exports are typically saved to disk or displayed in the UI message area (check your Crow instance output location)
+
+### Workflow Example
+
+```
+1. Open/select the channel you want to export
+2. Type: /export csv
+3. Crow generates the CSV export
+4. Save or download the file from your Crow instance
+```
+
+See [Commands — Export Commands](Commands#export-commands) for complete export command reference.
+
+---
+
 ## Removing a Channel
 
 Any channel except the primary AREDN channel can be removed by:
@@ -231,6 +289,9 @@ Common channel management slash commands:
 | `/channels join <name> [key]` | Join by name |
 | `/channels leave <name>` | Leave a channel |
 | `/leave #name` | Leave and cleanup APRS group |
+| `/export` | Export current channel as plain text |
+| `/export text` | Export current channel as plain text (explicit) |
+| `/export csv` | Export current channel as CSV (timestamp, from, message) |
 | `/groups` | List APRS groups |
 | `/backends` | List APRS backends |
 
