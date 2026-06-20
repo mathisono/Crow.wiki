@@ -1,58 +1,248 @@
-# Initial Setup
+# Configuring Channels
 
-The initial installation of Crow comes with three channels (see below). You can access this list by pressing the **cog icon** at the top/right of the channel box.
+Channels are how you organize messaging on your Crow node. Each channel can be configured to route messages to AREDN, Meshtastic, MeshCore, APRS, or any combination.
+
+---
+
+## Quick Start: /join Command
+
+The fastest way to create and configure a channel is using the `/join` slash command. See [Slash Commands — Join / Leave](Commands#join--leave-commands) for full details.
+
+### Common Examples
+
+**Create a hash-named channel (auto-generated key):**
+```
+/join #TacNet
+```
+
+**Create an AREDN-only unencrypted channel:**
+```
+/join %PublicChat
+```
+
+**Create an APRS group and channel together:**
+```
+/join #TacNet KN6PLV KJ6DZB-4 radio check
+```
+This creates the channel, an APRS group with those callsigns, and sends an initial message.
+
+**Create an APRS group on a specific backend:**
+```
+/join #TacNet backend=direwolf1 KN6PLV KJ6DZB-4 radio check
+```
+
+For additional join command options and syntax, see [Commands — Join / Leave Commands](Commands#join--leave-commands).
+
+---
+
+## Initial Setup
+
+The initial installation of Crow comes with three default channels accessible via the **cog icon** at the top-right of the channel box:
 
 <img width="900" height="177" alt="Channels" src="https://github.com/user-attachments/assets/9265db5b-4771-401f-bb4d-be803ee5f397" />
 
-<br>
+These channels provide access to:
+- **AREDN og==** — Primary AREDN mesh channel (unencrypted)
+- **Meshtastic** — Meshtastic device bridge channel
+- **MeshCore** — MeshCore device bridge channel
 
-The channels provide access to the primary AREDN, Meshtastic and MeshCore messaging channels. If neither Meshtastic or MeshCore are available on your network you can easily remove the (or any other channel) by hitting the **minus button** to the right of each row.
+**Note:** Messages on the primary AREDN channel are **never automatically shared** on Meshtastic or MeshCore networks unless you explicitly bind those bridges to the channel.
 
-Note that messages on the default AREDN channel are **never shared** on the Meshtastic or MeshCore networks.
+---
 
-# Adding a Channel
+## Creating a New Channel (UI Method)
 
-Channels are never automatically added to your Crow node; you must add them yourself.
+To add a new channel via the UI:
 
-You add a new channel by pressing the **plus icon** on the right of any current channel. A new channel entry will be created immediately below that row, looking like this:
+1. Press the **plus icon** on the right of any current channel
+2. A new channel entry appears below it:
 
 <img width="800" height="40" alt="New Channel" src="https://github.com/user-attachments/assets/53ffaea3-fc95-4b3b-aa7f-43007c40ddb8" />
 
-A new channel needs a **Name** and a **ID or Key**. Together these items uniquely identify this channel within the messaging system. The key is also used to cryptographically secure the channel data when it is transmitted across Meshtastic or MeshCore networks. We **do not** encrypt traffic within the AREDN network. Any MeshCore or Meshtastic encryption/decryption happens at the network edge.
+3. Enter a **Name** and an **ID or Key**
+4. Configure additional options (backends, images, storage, etc.)
+5. The channel is saved immediately
 
-## Keys
+A channel name and key together uniquely identify the channel. The key is also used to cryptographically secure messages when transmitted across Meshtastic or MeshCore networks. **AREDN traffic is not encrypted.**
 
-If you have been given a channel name and key by another party, just copy those value into the fields here. We support both Meshtastic and MeshCore key formats. If not, you can add your own channel name and then generate a key using the **new key** dropdown shown below:
+---
+
+## Channel Configuration Options
+
+### Name and Key
+
+**Name:** Human-readable channel identifier (e.g., "TacNet", "Alerts")
+
+**Key:** Cryptographic identifier. You can:
+- **Paste a key** if you have one from another party (supports Meshtastic and MeshCore formats)
+- **Generate a key** using the **new key** dropdown:
 
 <img width="193" height="450" alt="NewKey" src="https://github.com/user-attachments/assets/5e8f17c3-c6fb-4824-b3c1-8713ea941327" />
 
-The dropdown offers you a number of options for keys:
+**Key Types:**
 
-* _1 byte & 256 bit_ - These keys are compatible with Meshtastic. If you intent to use this channel on a Meshtastic device then these keys will work there.
-* _128 bit_ - These keys are compatible with Meshtastic and MeshCore. Using these gives you the most flexibility in how you share your channel.
-* _Meshtastic_ - The next group of keys match the various modem presets of Meshtastic devices (see https://meshtastic.org/docs/configuration/radio/lora/#modem-preset) and lets your Crow node share messages with the appropriate primary Meshtastic channel. When using these keys you should select the one which matches the Meshtastic modem preset for your local Meshtastic network. For example, in the Bay Area the Meshtastic modem preset is **MediumFast**.
-* _MeshCore_ - MeshCore uses a single, well known, key for its primary channel. This options provides this.
+| Key Type | Use Case | Networks |
+|----------|----------|----------|
+| 1 byte & 256 bit | Explicit key pairs | Meshtastic |
+| 128 bit | Maximum flexibility | Meshtastic + MeshCore |
+| Meshtastic modem presets | Match Meshtastic default channels (e.g., MediumFast) | Meshtastic |
+| MeshCore | Use MeshCore's standard primary channel | MeshCore |
+| Hash channel (`#name`) | Auto-generated from channel name (MeshCore feature) | All networks |
+| Open key (`og==`) | AREDN-only unencrypted channel | AREDN only |
 
-Any of these key choices work within Crow to identify your channel, but you may choose specific ones to be compatible with other networks if you want to see your message there too.
+### Hash Channel Names
 
-## Hash Channel Names
+If you start the channel name with `#` (hash), the key is automatically generated from the name and **cannot be changed**. This is a MeshCore convention that allows users to quickly create shared channels without exchanging complex keys.
 
-If you start the name of channel with a hash \# symbol, the key will be automatically generated for you based on the name and cannot be changed. This is a MeshCore feature to allow people quick create shared channels without having to share complex keys. Channels created in this way can be used in Crow, MeshCore and Meshtastic.
+Example: `#TacNet` will always generate the same key on any Crow node or MeshCore device.
 
-## Max messages
+Hash channels work across **Crow, Meshtastic, and MeshCore**.
 
-AREDN devices have limited space, so we don't want to store messages for ever. This option allows you to specific the maximum number of messages this channel can store.
+---
 
-## Images
+## Backend Selection
 
-AREDN is a high-bandwidth network so we are able to share images. Enabling this option allows this channel to send images to others and to see images others send you. If this channel is shared with Meshtastic of MeshCore, placeholder text is send on those networks as they cannot support the large image sizes.
+Each channel can be bound to one or more bridges/backends to route messages to other networks. Backends are only available if they are **enabled and configured** on your node.
 
-Images are not stored in FLASH but stored in RAM, and deleted if RAM becomes too full. Images are also reduced to a reasonable (about 1MB) size before posting.
+### Available Backends
 
-## Winlink
+| Backend | Type | Prerequisite |
+|---------|------|--------------|
+| **Meshtastic** | Device bridge | Meshtastic device configured on LAN. See [Meshtastic](Meshtastic). |
+| **MeshCore** | Device bridge | MeshCore serial bridge configured. See [MeshCore](MeshCore). |
+| **APRS** | Radio gateway | APRS backend configured (APRS-IS, Dire Wolf, Xastir). See [APRS](APRS). |
 
-Crow can create and share Winlink documents using standard Winlink forms. When enabled on a channel, you have access to whatever Winlink forms you have installed; and can create, send, and read them.
+### Binding a Backend to a Channel
 
-# Remove a Channel
+**Via UI:**
+When editing a channel, toggle checkboxes for each backend you want to bind:
+- ☑ **Meshtastic** — Forward messages to Meshtastic device
+- ☑ **MeshCore** — Forward messages to MeshCore device
+- ☑ **APRS** — Forward messages to APRS network
 
-Any channel, except the primary AREDN channel, can be remove simply by pressing the **minus button** on the right of it.
+**Via Configuration File:**
+Edit `crow.conf.override` and add backend flags to channel entries:
+
+```json
+{
+  "channels": [
+    {
+      "namekey": "TacNet AQ==",
+      "meshtastic": true,
+      "meshcore": true,
+      "aprs": true
+    }
+  ]
+}
+```
+
+See [Configuration — Bridge Configurations](Configuration#bridge-configurations) for full config details.
+
+### APRS Backend Selection (Multi-Backend)
+
+If you have multiple APRS backends configured (e.g., APRS-IS and Dire Wolf), you can bind a specific backend to a channel. Use the slash command:
+
+```
+/join #TacNet backend=direwolf1 KN6PLV KJ6DZB-4 message
+```
+
+Or configure in `crow.conf.override`:
+
+```json
+{
+  "channels": [
+    {
+      "namekey": "TacNet AQ==",
+      "aprs": {
+        "backend_name": "direwolf1"
+      }
+    }
+  ]
+}
+```
+
+See [APRS](APRS) for backend configuration and naming.
+
+---
+
+## Modifying Existing Channels
+
+To change a channel's settings:
+
+1. Press the **cog icon** to open the channels list
+2. Click on the channel row to edit inline:
+   - **Name:** Click the name field to edit
+   - **Key:** Click the key field (cannot edit hash channels)
+   - **Max Messages:** Adjust storage limit
+   - **Images:** Toggle image support
+   - **Backends:** Toggle Meshtastic, MeshCore, APRS checkboxes
+   - **Winlink:** Toggle form support
+
+3. Changes are saved immediately
+
+**For advanced options** (e.g., specific APRS backend selection), edit `crow.conf.override` directly. See [Configuration](Configuration) for all options.
+
+---
+
+## Channel Features
+
+### Max Messages
+
+AREDN devices have limited storage. Set the maximum number of messages this channel should retain. Older messages are automatically pruned when the limit is exceeded.
+
+### Images
+
+AREDN is high-bandwidth, so image sharing is supported. When enabled:
+- **Send/receive images** on this channel
+- **Meshtastic/MeshCore:** Placeholder text is sent (those networks don't support large image sizes)
+- **Storage:** Images are stored in RAM and deleted if space is needed
+- **Size:** Images are automatically reduced to ~1 MB before posting
+
+### Winlink
+
+[Winlink](Winlink) forms can be created and shared on channels that have this enabled. You can:
+- Create Winlink documents using installed form templates
+- Send/receive Winlink forms with other nodes
+- Store and archive forms in channel history
+
+Enable this option only on channels where you want form support.
+
+---
+
+## Removing a Channel
+
+Any channel except the primary AREDN channel can be removed by:
+
+1. Pressing the **cog icon** to open the channels list
+2. Pressing the **minus button** on the right of the channel row
+
+The channel and all its messages are deleted.
+
+---
+
+## Related Commands
+
+Common channel management slash commands:
+
+| Command | Purpose |
+|---------|---------|
+| `/join #name` | Create/join a channel quickly |
+| `/channels` | List all available channels |
+| `/channels join <name> [key]` | Join by name |
+| `/channels leave <name>` | Leave a channel |
+| `/leave #name` | Leave and cleanup APRS group |
+| `/groups` | List APRS groups |
+| `/backends` | List APRS backends |
+
+See [Slash Commands](Commands) for complete command reference.
+
+---
+
+## Related Topics
+
+- [Configuration Reference](Configuration) — Advanced config options for channels and backends
+- [Commands](Commands) — Full slash command reference including `/join` and `/channels`
+- [APRS](APRS) — APRS backend setup and multi-backend configuration
+- [Meshtastic](Meshtastic) — Hardware and bridge setup for Meshtastic devices
+- [MeshCore](MeshCore) — Hardware and bridge setup for MeshCore devices
+- [Winlink](Winlink) — Winlink form setup and usage
