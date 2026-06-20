@@ -94,9 +94,12 @@ A channel name and key together uniquely identify the channel. The key is also u
 
 If you start the channel name with `#` (hash), the key is automatically generated from the name and **cannot be changed**. This is a MeshCore convention that allows users to quickly create shared channels without exchanging complex keys.
 
-Example: `#TacNet` will always generate the same key on any Crow node or MeshCore device.
+Example: `#TacNet` will always generate the same key on any Crow node, Meshtastic device, or MeshCore device.
 
-Hash channels work across **Crow, Meshtastic, and MeshCore**.
+Hash channels work across **Crow, Meshtastic, MeshCore, and APRS:**
+- **Meshtastic/MeshCore:** Hash is computed as the first byte of SHA256(key); devices decode messages using this hash
+- **APRS:** When you create an APRS group with `/join #TacNet CALL1 CALL2`, the hash channel receives routed APRS messages from those callsigns
+- **Cross-network:** A single `#TacNet` channel can receive messages from all networks simultaneously
 
 ---
 
