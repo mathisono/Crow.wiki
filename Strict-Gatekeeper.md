@@ -135,6 +135,101 @@ This is conservative by design. For international callsigns, special-event calls
 | Emergency/event bridge | Enable with a preloaded whitelist | Tie the bridge to assigned operators/callsigns. |
 | Unattended gateway | Enable, whitelist, monitor logs | Best fit for fail-closed behavior. |
 
+## Per-Channel Access Control
+
+Strict Gatekeeper supports optional per-channel callsign rules. When configured, each channel can enforce its own allow/deny list independently of the global whitelist.
+
+### Configuration
+
+```json
+{
+  "strict_gatekeeper": {
+    "enabled": true,
+    "gateway_callsign": "W6XYZ",
+    "allowed_callsigns": ["KN6PLV", "KJ6DZB"]
+  },
+  "channels": {
+    "#TacNet base64key==": {
+      "access_control": {
+        "require_callsign": true,
+        "allowed_callsigns": ["K6*", "W2*"],
+        "deny_callsigns": ["K6SPAM"]
+      }
+    },
+    "#OpenNet base64key==": {
+      "access_control": {
+        "require_callsign": false
+      }
+    }
+  }
+}
+```
+
+### Access control fields
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `require_callsign` | boolean | When `true`, messages without a valid callsign are dropped for this channel. |
+| `allowed_callsigns` | array of strings | Glob-style patterns. Only matching callsigns are allowed. Empty or omitted means no restriction. |
+| `deny_callsigns` | array of strings | Glob-style patterns. Matching callsigns are always denied, even if they match the allow list. |
+
+### Wildcard patterns
+
+Patterns use `*` as a wildcard matching zero or more characters.
+
+| Pattern | Matches | Does not match |
+| --- | --- | --- |
+| `K*` | K6DZB, KN6PLV, K0ABC | W2ABC, N5DZB |
+| `*DZB` | K6DZB, W2DZB, N5DZB | K6PLV, W2ABC |
+| `K6DZB` | K6DZB (exact) | K6PLV, W6DZB |
+| `K6*` | K6DZB, K6PLV | KN6PLV, W6XYZ |
+
+Deny patterns are checked first. If a callsign matches both an allow and a deny pattern, the deny wins.
+
+### Enforcement order
+
+Per-channel access control runs **before** the global `filterInboundBridge` check in the router:
+
+1. Group slot resolution (MeshCore group messages)
+2. **Per-channel ACL** — `enforceChannelAccess()`
+3. Global gatekeeper — `filterInboundBridge()`
+4. Message delivered to channel
+
+A message must pass both the per-channel ACL and the global gatekeeper to reach a channel.
+
+---
+
+## Group Message Tagging (MeshCore)
+
+MeshCore group messages use symmetric pre-shared keys. Any radio with the group’s AES key can send messages that appear to come from any group member. This is **weak identity** — the sender proves group membership, not individual identity.
+
+When Strict Gatekeeper is enabled and a group message crosses into AREDN, Crow tags it with a distinct format that makes the group context visible:
+
+```text
+[K6DZB@MCGW-TacNet via W6XYZ] radio check from the hill
+```
+
+Breakdown:
+
+| Component | Meaning |
+| --- | --- |
+| `K6DZB` | Sender callsign (from node database) |
+| `@MCGW-TacNet` | MeshCore Gateway, group name "TacNet" |
+| `via W6XYZ` | Gateway station forwarding the message |
+
+This differs from direct-message tagging (`[K6DZB via W6XYZ]`) by including the `@MCGW-GroupName` identifier, making it clear the message originated from a group channel with weak identity.
+
+### Why this matters
+
+Group messages satisfy Part 97 station identification requirements differently than direct messages:
+
+- Direct messages: sender proved identity via asymmetric key (strong identity).
+- Group messages: sender proved group membership via symmetric key (weak identity).
+
+The `@MCGW-GroupName` tag makes this distinction visible to downstream operators and auditors.
+
+---
+
 ## What Strict Gatekeeper does NOT do
 
 Strict Gatekeeper is a bridge policy tool, not a full identity or legal-compliance system.

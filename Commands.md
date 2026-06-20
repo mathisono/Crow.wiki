@@ -16,11 +16,22 @@ Show the built-in help text listing available slash commands.
 
 ### `/join #name`
 ### `/join %name`
+### `/join #name key=passphrase`
 
 Join or create a channel.
 
 - `#name` creates or joins a shared-key channel (Meshtastic + MeshCore + AREDN).
 - `%name` creates or joins an AREDN-only channel using the unencrypted `og==` key.
+- `#name key=passphrase` derives a 32-byte AES key from the passphrase via SHA-256 and creates the channel with that key. The passphrase is used once and never stored.
+
+#### Key drop examples
+
+```
+/join #TacNet key=OurFieldDayKey2026
+/join #Emergency key=ARES-Region5-Key
+```
+
+The derived key replaces the default name-based key. Both sides must use the same passphrase to communicate. A warning is shown confirming the key was derived and not stored.
 
 ### `/join #name CALL1 CALL2 message`
 
@@ -49,6 +60,41 @@ Leave a channel and remove the matching APRS group if one exists.
 ```
 /leave #TacNet
 ```
+
+---
+
+## Discovery Commands
+
+### `/cmd discover`
+### `/cmd discover meshcore`
+### `/cmd discover meshtastic`
+
+List channels and groups discovered from connected radios.
+
+- No argument or `all` — show everything.
+- `meshcore` — MeshCore groups only (auto-discovered from radio memory slots 0–7).
+- `meshtastic` — Meshtastic hash channels only.
+
+Each discovered channel is shown with a clickable `/join` link.
+
+Example output:
+
+```
+Discovered Channels
+
+═══ MeshCore Groups ═══
+Slot 0: TacNet (16-byte key)
+  /join TacNet
+Slot 1: Emergency (32-byte key)
+  /join Emergency
+
+═══ Summary ═══
+MeshCore: 2 discovered groups
+```
+
+### `/cmd info <namekey>`
+
+Show details for a specific channel: key size, backend, telemetry status, and MeshCore slot index (if applicable).
 
 ---
 

@@ -312,11 +312,63 @@ After editing `crow.conf.override`, always restart the service:
 
 ---
 
+## Per-Channel Access Control
+
+When [Strict Gatekeeper](Strict-Gatekeeper) is enabled, channels can enforce their own callsign allow/deny rules. Add an `access_control` block to individual channel entries:
+
+```json
+{
+  "channels": [
+    {
+      "namekey": "#TacNet base64key==",
+      "access_control": {
+        "require_callsign": true,
+        "allowed_callsigns": ["K6*", "W2*"],
+        "deny_callsigns": []
+      }
+    },
+    {
+      "namekey": "#OpenNet base64key==",
+      "access_control": {
+        "require_callsign": false
+      }
+    }
+  ]
+}
+```
+
+See [Strict Gatekeeper — Per-Channel Access Control](Strict-Gatekeeper#per-channel-access-control) for pattern syntax and enforcement details.
+
+---
+
+## MeshCore Discovery
+
+When running a MeshCore TCP API backend, Crow can auto-discover group channels programmed into the radio’s 8 memory slots. Enable periodic discovery sync:
+
+```json
+{
+  "meshcore_discovery": {
+    "enabled": true,
+    "sync_interval_ms": 300000
+  }
+}
+```
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `enabled` | boolean | `false` | Enable group discovery and periodic sync. |
+| `sync_interval_ms` | integer | `300000` | How often (ms) to re-query radio slots for changes. |
+
+Discovered groups appear in `/cmd discover` and can be joined with `/join`.
+
+---
+
 ## Related Topics
 
 - [Meshtastic Bridge Setup](Meshtastic)
 - [MeshCore Bridge Setup](MeshCore)
 - [APRS Bridge Setup](APRS)
+- [Strict Gatekeeper](Strict-Gatekeeper)
 - [USB Storage Setup](USB-Storage)
 - [UI Customization](UI-Tweaks)
 - [Channel Configuration](Configuring-Channels)
