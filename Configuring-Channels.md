@@ -252,7 +252,7 @@ CSV format is useful for:
 
 - **Selected channel required** — You must have a channel open/selected
 - **At least one message** — The channel must contain at least one message to export
-- **File output** — Exports are typically saved to disk or displayed in the UI message area (check your Crow instance output location)
+- **File output** — Exports are printed in the UI message area, the user can copy & paste the text as needed.
 
 ### Workflow Example
 
