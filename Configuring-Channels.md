@@ -254,15 +254,6 @@ CSV format is useful for:
 - **At least one message** — The channel must contain at least one message to export
 - **File output** — Exports are printed in the UI message area, the user can copy & paste the text as needed.
 
-### Workflow Example
-
-```
-1. Open/select the channel you want to export
-2. Type: /export csv
-3. Crow generates the CSV export
-4. Save or download the file from your Crow instance
-```
-
 See [Commands — Export Commands](Commands#export-commands) for complete export command reference.
 
 ---
