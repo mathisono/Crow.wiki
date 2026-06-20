@@ -31,3 +31,19 @@ Crow will now be configured to receive Meshtastic traffic from the Meshtastic de
 ## Meshtastic Channel Setting
 
 Any Crow instance on your AREDN network can now receive Meshtastic messages. However your Crow Meshtastic channel ID must also match the Meshtastic modem preset of this device for this to happen (see https://meshtastic.org/docs/configuration/radio/lora/#modem-preset). If you don't see any messages, this is probably why.
+
+---
+
+## Experimental: Meshtastic API Backend
+
+Crow also includes an experimental `meshtastic_API` backend that connects directly via TCP to a Meshtastic device's protobuf API (port 4403). This backend is **not enabled by default** and is currently **under development.**
+
+**Current Status:**
+- ✅ TCP connection and protobuf message decoding working
+- ✅ Messages routed to existing Crow channels
+- ❌ Auto-channel discovery: **NOT implemented** — you must manually create channels in Crow
+- ❌ Channel sync: **NOT implemented** — changes to Meshtastic channels won't auto-sync to Crow
+
+**Limitation:** Because auto-channel discovery is not yet implemented, the API backend requires you to pre-create channels in Crow that match your Meshtastic device's channels. See [Configuring Channels](Configuring-Channels) for channel creation.
+
+For full configuration details, see [Configuration — Meshtastic API Bridge](Configuration#meshtastic-api-bridge) (when available).

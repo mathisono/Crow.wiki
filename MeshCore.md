@@ -63,3 +63,20 @@ To enable the MeshCore bridge, add the configuration shown in [Configuration —
 As a quick reference, you'll add the `"meshcore": {}` key to enable the bridge.
 
 Crow will then receive MeshCore traffic from the MeshCore device connected to the node's LAN network and forward traffic to the same MeshCore device when necessary.
+
+---
+
+## Experimental: MeshCore TCP API Backend
+
+Crow also includes an experimental `meshcore_tcp_api` backend that connects directly via TCP to a MeshCore device's Companion API (port 4403). This backend is **not enabled by default** and is currently **under development.**
+
+**Current Status:**
+- ✅ TCP connection and MeshMonitor-compatible Companion Protocol working
+- ✅ Messages routed to Crow's router (with strict Gatekeeper filtering)
+- ❌ Auto-channel discovery: **NOT implemented** — you must manually create channels in Crow
+- ❌ Channel sync: **NOT implemented** — changes to MeshCore channels won't auto-sync to Crow
+- ⚠️ Not wired into router.uc by default (experimental)
+
+**Limitation:** Because auto-channel discovery is not yet implemented, the API backend requires you to pre-create channels in Crow that match your MeshCore device's channels. See [Configuring Channels](Configuring-Channels) for channel creation.
+
+For full configuration details, see [Configuration — MeshCore TCP API Bridge](Configuration#meshcore-tcp-api-bridge) (when available).
