@@ -20,7 +20,7 @@ Crow bridges APRS text messages between AREDN and the APRS network. You can run 
     "backend": {
       "type": "aprsis",
       "host": "rotate.aprs2.net",
-      "port": 14580,
+      "port": 12345,
       "passcode": "-1",
       "tx_enabled": false
     }
