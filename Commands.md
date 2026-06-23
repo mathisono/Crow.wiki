@@ -142,21 +142,35 @@ List all configured APRS groups and their members.
 ### `/channels`
 ### `/channels local`
 
-List public channels visible on the local AREDN network. Channels you can join are clickable.
+List public channels visible on the local AREDN network. Channels you can join are clickable (in the UI).
 
 ### `/channels world`
 
 List public channels visible across the wider mesh network (requires a bridge node). Falls back to local channels if no bridge is available.
 
+**Understanding the output:**
+
+```
+#PARC                    →  /channels join #PARC RK6mX03SvH7iMHrpmyA+9g==
+%test                    →  /channels join %test og==
+AREDN                    →  /channels join AREDN og==
+```
+
+- **`#Name key==`** — Encrypted channel with a specific base64 key. Copy the entire join command as shown.
+- **`%Name`** — AREDN-only open channel (uses `og==` key automatically).
+- **`Name` (plain)** — Open channel that uses the default key (`og==`).
+
+Click on a channel name (in the UI) or manually type the join command shown.
+
 ### `/channels join <name> [key]`
 
-Join a channel by name. Channels prefixed with `#` generate their key automatically from the name. Channels prefixed with `%` use the open key. Other channels require an explicit key.
+Join a channel by name. Channels prefixed with `#` use a specific encryption key. Channels prefixed with `%` use the AREDN open key. Other channels default to the open key.
 
 Examples:
 ```
-/channels join #mychannel
-/channels join %public
-/channels join MyChannel base64keyhere==
+/channels join #PARC RK6mX03SvH7iMHrpmyA+9g==
+/channels join %test
+/channels join AREDN
 ```
 
 ### `/channels leave <name>`
@@ -164,7 +178,9 @@ Examples:
 Leave a channel by name.
 
 ```
-/channels leave #mychannel
+/channels leave #PARC
+/channels leave %test
+/channels leave AREDN
 ```
 
 ---
