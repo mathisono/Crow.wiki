@@ -255,7 +255,7 @@ See [UI Tweaks](UI-Tweaks) for additional customization options.
 
 ## Complete Example
 
-A realistic configuration combining multiple features:
+A realistic configuration combining multiple features, including experimental API backends:
 
 ```json
 {
@@ -270,12 +270,19 @@ A realistic configuration combining multiple features:
     "callsign": "N0CALL-10",
     "channel": "APRS og==",
     "default_group": "APRSgroup1",
-    "backend": {
-      "type": "aprsis",
-      "host": "rotate.aprs2.net",
-      "port": 14580,
-      "passcode": "-1",
-      "tx_enabled": false
+    "backends": {
+      "primary": {
+        "type": "aprsis",
+        "host": "rotate.aprs2.net",
+        "port": 14580,
+        "passcode": "-1",
+        "tx_enabled": false
+      },
+      "local": {
+        "type": "direwolf",
+        "host": "192.168.1.50",
+        "port": 8000
+      }
     },
     "groups": [
       {
@@ -283,6 +290,21 @@ A realistic configuration combining multiple features:
         "members": ["N0CALL-4", "N0CALL-7"]
       }
     ]
+  },
+  "meshcore_tcp_api": {
+    "enabled": true,
+    "host": "192.168.1.100",
+    "port": 4040,
+    "reconnect_interval_ms": 5000
+  },
+  "meshcore_discovery": {
+    "enabled": true,
+    "sync_interval_ms": 300000
+  },
+  "meshtastic_api": {
+    "enabled": false,
+    "device": "/dev/ttyACM0",
+    "baud": 115200
   },
   "ui": {
     "message": {
@@ -294,11 +316,20 @@ A realistic configuration combining multiple features:
   },
   "channels": [
     { "namekey": "AREDN og==", "telemetry": true },
-    { "namekey": "APRS og==", "telemetry": false, "meshtastic": true },
-    { "namekey": "LongFast AQ==", "telemetry": true }
+    { "namekey": "APRS og==", "telemetry": false, "meshtastic": true, "backend": "primary" },
+    { "namekey": "LongFast AQ==", "telemetry": true, "meshtastic": true },
+    { "namekey": "TacNet X2YZ", "telemetry": false }
   ]
 }
 ```
+
+**Notes on the example:**
+
+- **APRS multi-backend:** The `backends` (plural) config shows both APRS-IS and local Dire Wolf. Channels can bind to a specific backend via `"backend": "primary"`.
+- **MeshCore TCP API (experimental):** Enabled with host/port. Crow connects to a MeshCore TCP API endpoint and auto-discovers groups every 5 minutes.
+- **Meshtastic API (experimental):** Set to `false` by default. Enable only if you want to test the experimental API backend instead of UDP multicast.
+- **Per-channel backend binding:** Channels can specify which APRS backend to use via the `"backend"` field. If omitted, the default (first defined) is used.
+- **Channel telemetry:** Set to `false` for APRS channels (FCC Part 97 compliance); `true` for mesh/AREDN channels to collect air-quality and environmental data.
 
 ---
 
