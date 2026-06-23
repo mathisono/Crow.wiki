@@ -32,7 +32,7 @@ The default bridge channels are:
 
 These are bridge/channel roles, not proof that a user has joined a chat channel yet. Configure the bridge backend first, then join or map specific operator channels.
 
-## Bridges
+## Backend / Bridges
 
 Crow can bridge messages between several transport families. Start here before joining channels.
 
