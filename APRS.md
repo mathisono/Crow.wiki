@@ -124,15 +124,23 @@ Connect to an APRS application with a TNC2-style TCP interface.
   "type": "tcp_text",
   "host": "127.0.0.1",
   "port": 14580,
+  "passcode": "12345",
   "tx_enabled": true
 }
 ```
+
+| Field | Description |
+|---|---|
+| `host` | APRS application host |
+| `port` | TCP text port |
+| `passcode` | Optional; hash of your callsign for authentication (see [Passcode](#aprs-is-passcode)) |
+| `tx_enabled` | Enable transmitting |
 
 ---
 
 ## APRS-IS Passcode
 
-The APRS-IS passcode is a simple hash of your **base callsign** (without SSID). It is used only by the `aprsis` backend to authenticate for transmit.
+The APRS-IS passcode is a simple hash of your **base callsign** (without SSID). It is used by the `aprsis` and `tcp_text` backends to authenticate for transmit.
 
 - **Receive only:** Use `-1` (no passcode needed)
 - **Transmit:** Compute your callsign hash using an [APRS passcode generator](https://apps.magicbug.co.uk/passcode/)
