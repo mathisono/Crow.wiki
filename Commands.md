@@ -10,6 +10,37 @@ Crow supports slash commands typed into the message composer. These commands con
 
 Show the built-in help text listing available slash commands.
 
+### `/restart`
+
+Restart the Crow service. The node disconnects briefly, then reconnects to all backends.
+
+**Example:**
+```
+/restart
+```
+
+Use this after editing `/etc/crow.conf.override` to apply configuration changes.
+
+### `/debug`
+
+Show Crow's current state and recent log output.
+
+**Output includes:**
+- Crow version and build date
+- Configuration status (loaded, OK, or error)
+- Selected backends (UDP vs. API) for Meshtastic, MeshCore, etc.
+- Active APRS backends and their connection status
+- MeshIP (AREDN) routing state
+- Last ~50 lines of the Crow service log
+- Strict Gatekeeper status and active ACLs
+
+**Example:**
+```
+/debug
+```
+
+Use this to verify backend selection and diagnose connection issues.
+
 ---
 
 ## Join / Leave Commands

@@ -406,43 +406,71 @@ Use discovery to verify the radio's channel state, then deliberately add or map 
 
 ## Validation
 
-After changing backend or channel configuration, restart Crow:
+### Restart Crow
+
+After changing backend or channel configuration, restart Crow via SSH:
 
 ```sh
 /etc/init.d/crow restart
 ```
 
-Watch logs:
+Or from the Crow UI/chat:
 
-```sh
-logread -f | grep -Ei 'crow|meshtastic_backend|meshcore_backend|meshtastic_API|meshcore_tcp_api|aprs'
+```
+/restart
 ```
 
-Confirm selected backends:
+### Check Crow State and Logs
+
+Get a summary of Crow's current state and backend selection:
+
+```
+/debug
+```
+
+This command prints:
+- Current Crow version and configuration status
+- Selected backends (UDP vs. API) for each family
+- Active APRS backends and their connection status
+- MeshCore/Meshtastic connectivity state
+- Recent log lines (last 50 lines)
+
+### Watch Live Logs
+
+Stream logs from the SSH console:
+
+```sh
+logread -f | grep -Ei 'crow|meshtastic_backend|meshcore_backend|meshtastic_API|meshcore_tcp_api|meship|aprs'
+```
+
+### Expected Backend Selection
+
+When UDP backends are active (default):
 
 ```text
 meshtastic_backend: selected udp backend
 meshcore_backend: selected udp backend
 ```
 
-or, when testing APIs:
+When testing API backends:
 
 ```text
 meshtastic_backend: selected tcp-port-api backend
 meshcore_backend: selected tcp-api backend
 ```
 
-Validation checklist:
+### Validation Checklist
 
-1. Crow starts without crashing.
-2. Only the intended backend for each family is selected.
-3. UDP backends remain default when legacy blocks are enabled.
-4. API backends connect or fail cleanly.
-5. APRS behavior is unchanged.
-6. Strict Gatekeeper still filters bridged LoRa traffic.
-7. Joined channels route as expected.
-8. No raw PSKs appear in logs.
-9. Read-only discovery does not modify persistent config.
+1. **Crow restarts cleanly** — `/restart` completes, no crashes in logs.
+2. **Backend selection is correct** — `/debug` shows intended UDP or API backends selected.
+3. **UDP defaults are preserved** — Legacy `meshtastic` / `meshcore` blocks use UDP, not API.
+4. **API backends connect or fail cleanly** — Logs show connection attempts, not silent failures.
+5. **MeshIP routing is active** — Messages route through AREDN mesh without errors.
+6. **APRS state is expected** — `/backends` lists correct APRS backends and connection status.
+7. **Strict Gatekeeper filters correctly** — Bridged LoRa traffic is tagged and gated as expected.
+8. **Joined channels route** — Messages appear on expected channels without duplication.
+9. **No raw PSKs in logs** — Verify sensitive keys are not printed (check `/debug` output).
+10. **Discovery is read-only** — `/cmd discover` lists channels but does not modify persistent config.
 
 ## Quick mode examples
 
