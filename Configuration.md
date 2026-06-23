@@ -35,6 +35,53 @@ Set your node's AREDN callsign:
 
 ## Bridge Configurations
 
+Crow can bridge messages between several transport families. Each bridge backend handles a different network type:
+
+| Bridge section | Backend config | Status | Transport | Purpose |
+| --- | --- | --- | --- | --- |
+| [MeshIP (AREDN) Bridge](#meship-aredn-bridge) | `meship` | Default | MeshIP (native AREDN) | AREDN-to-AREDN mesh routing and client messaging |
+| [Meshtastic Bridge](#meshtastic-bridge) | `meshtastic` | Default | UDP/multicast | Bridge to Meshtastic devices on your LAN |
+| [MeshCore Bridge](#meshcore-bridge) | `meshcore` | Default | Serial/UDP | Bridge to MeshCore devices via Raspberry Pi gateway |
+| [APRS Bridge](#aprs-bridge) | `aprs` | Optional | APRS-IS/KISS TCP | Amateur radio APRS network integration |
+
+---
+
+### MeshIP (AREDN) Bridge
+
+**Prerequisites:** Crow is running on an AREDN node with MeshIP connectivity. No external hardware required; MeshIP is the native AREDN mesh transport.
+
+Enable the bridge:
+
+```json
+{
+  "meship": {}
+}
+```
+
+**Client vs. Gateway Mode:**
+
+- **Client mode (default):** Messages from other AREDN nodes are received and displayed. Your node cannot forward messages between separate AREDN meshes.
+  ```json
+  {
+    "meship": {
+      "bridge": false
+    }
+  }
+  ```
+
+- **Gateway/Bridge mode:** Your node forwards messages between connected AREDN meshes (if they are split or use multi-radio gateways).
+  ```json
+  {
+    "meship": {
+      "bridge": true
+    }
+  }
+  ```
+
+**Channel Binding:** All channels automatically participate in MeshIP routing. You can bridge Meshtastic, MeshCore, and APRS traffic into AREDN channels using the channel configuration (see [Channel Configuration](Configuring-Channels)).
+
+---
+
 ### Meshtastic Bridge
 
 **Prerequisites:** Meshtastic device with Ethernet/LAN capability connected to your AREDN node's LAN interface. See [Meshtastic](Meshtastic) for hardware and device setup.
@@ -79,42 +126,6 @@ Restart Crow:
 ```bash
 /etc/init.d/crow restart
 ```
-
----
-
-### MeshIP (AREDN) Bridge
-
-**Prerequisites:** Crow is running on an AREDN node with MeshIP connectivity. No external hardware required; MeshIP is the native AREDN mesh transport.
-
-Enable the bridge:
-
-```json
-{
-  "meship": {}
-}
-```
-
-**Client vs. Gateway Mode:**
-
-- **Client mode (default):** Messages from other AREDN nodes are received and displayed. Your node cannot forward messages between separate AREDN meshes.
-  ```json
-  {
-    "meship": {
-      "bridge": false
-    }
-  }
-  ```
-
-- **Gateway/Bridge mode:** Your node forwards messages between connected AREDN meshes (if they are split or use multi-radio gateways).
-  ```json
-  {
-    "meship": {
-      "bridge": true
-    }
-  }
-  ```
-
-**Channel Binding:** All channels automatically participate in MeshIP routing. You can bridge Meshtastic, MeshCore, and APRS traffic into AREDN channels using the channel configuration (see [Channel Configuration](Configuring-Channels)).
 
 ---
 
