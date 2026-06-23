@@ -1,303 +1,465 @@
 # Configuring Channels
 
-Channels are how you organize messaging on your Crow node. Each channel can be configured to route messages to AREDN, Meshtastic, MeshCore, APRS, or any combination.
+This page is the operator how-to for Crow channel setup.
 
----
+Start with the backend/bridge setup first, then join or configure channels. The order matters: Crow needs to know which bridge backends are active before channel membership and routing behavior make sense.
 
-## Quick Start: /join Command
+## Configuration order
 
-The fastest way to create and configure a channel is using the `/join` slash command. See [Slash Commands — Join / Leave](Commands#join--leave-commands) for full details.
+Use this order when setting up a node:
 
-### Common Examples
+1. [Initial setup](#initial-setup)
+2. [Bridges](#bridges)
+3. [Meshtastic UDP Bridge](#meshtastic-udp-bridge)
+4. [MeshCore UDP Bridge](#meshcore-udp-bridge)
+5. [APRS Backend](#aprs-backend)
+6. [Experimental: Meshtastic API Backend](#experimental-meshtastic-api-backend)
+7. [Experimental: MeshCore TCP API Backend with Auto-Discovery](#experimental-meshcore-tcp-api-backend-with-auto-discovery)
+8. [Joining channels](#joining-channels)
+9. [Validation](#validation)
 
-**Create a hash-named channel (auto-generated key):**
+## Initial setup
+
+Crow ships with bridge/channel concepts for the default bridge paths. Name these clearly before changing backend configuration.
+
+The default bridge channels are:
+
+| Default bridge channel | What it means | Default backend |
+| --- | --- | --- |
+| **Meshtastic UDP Device Bridge Channel** | Channel/path used for the original Meshtastic UDP device bridge. | `meshtastic.uc` |
+| **MeshCore UDP Device Bridge Channel** | Channel/path used for the original MeshCore UDP device bridge. | `meshcore.uc` |
+| **APRS Backend Channel** | Channel/path used for APRS/KISS/APRS-IS backend traffic when APRS is enabled. | APRS backend config |
+
+These are bridge/channel roles, not proof that a user has joined a chat channel yet. Configure the bridge backend first, then join or map specific operator channels.
+
+## Bridges
+
+Crow can bridge messages between several transport families. Start here before joining channels.
+
+| Bridge section | Backend module | Status | Default? |
+| --- | --- | --- | --- |
+| [Meshtastic UDP Bridge](#meshtastic-udp-bridge) | `meshtastic.uc` | Legacy UDP/multicast device bridge | Yes |
+| [MeshCore UDP Bridge](#meshcore-udp-bridge) | `meshcore.uc` | Legacy UDP/multicast device bridge | Yes |
+| [APRS Backend](#aprs-backend) | APRS/KISS/APRS-IS backend config | Operator-configured APRS bridge | Optional |
+| [Experimental: Meshtastic API Backend](#experimental-meshtastic-api-backend) | `meshtastic_API.uc` | Experimental TCP Port-API backend | No |
+| [Experimental: MeshCore TCP API Backend with Auto-Discovery](#experimental-meshcore-tcp-api-backend-with-auto-discovery) | `meshcore_tcp_api.uc` | Experimental TCP API backend | No |
+
+The bridge setup layer decides **how Crow talks to each transport**. Channel setup decides **which message groups/keys are allowed to route**.
+
+The router imports selector modules:
+
+```ucode
+import * as meshtastic from "meshtastic_backend";
+import * as meshcore from "meshcore_backend";
 ```
-/join #TacNet
+
+The selector modules preserve the original UDP defaults while allowing API backends to be enabled for testing.
+
+Default behavior:
+
+- `meshtastic.enabled=true` selects the **Meshtastic UDP Device Bridge Channel** through `meshtastic.uc`.
+- `meshcore.enabled=true` selects the **MeshCore UDP Device Bridge Channel** through `meshcore.uc`.
+- APRS is independent and is enabled through APRS config.
+- API backends are not selected unless explicitly requested.
+- Only one backend per bridge family should be active at a time.
+
+## Meshtastic UDP Bridge
+
+This is the original Meshtastic backend and remains the default compatibility path.
+
+```text
+Bridge channel: Meshtastic UDP Device Bridge Channel
+Backend module: meshtastic.uc
+Transport: UDP/multicast
+Port: 4403
 ```
 
-**Create an AREDN-only unencrypted channel:**
-```
-/join %PublicChat
-```
-
-**Create an APRS group and channel together:**
-```
-/join #TacNet KN6PLV KJ6DZB-4 radio check
-```
-This creates the channel, an APRS group with those callsigns, and sends an initial message.
-
-**Create an APRS group on a specific backend:**
-```
-/join #TacNet backend=direwolf1 KN6PLV KJ6DZB-4 radio check
-```
-
-For additional join command options and syntax, see [Commands — Join / Leave Commands](Commands#join--leave-commands).
-
----
-
-## Initial Setup
-
-The initial installation of Crow comes with three default channels accessible via the **cog icon** at the top-right of the channel box:
-
-<img width="900" height="177" alt="Channels" src="https://github.com/user-attachments/assets/9265db5b-4771-401f-bb4d-be803ee5f397" />
-
-These channels provide access to:
-- **AREDN og==** — Primary AREDN mesh channel (unencrypted)
-- **Meshtastic** — Meshtastic device bridge channel
-- **MeshCore** — MeshCore device bridge channel
-
-**Note:** Messages on the primary AREDN channel are **never automatically shared** on Meshtastic or MeshCore networks unless you explicitly bind those bridges to the channel.
-
----
-
-## Creating a New Channel (UI Method)
-
-To add a new channel via the UI:
-
-1. Press the **plus icon** on the right of any current channel
-2. A new channel entry appears below it:
-
-<img width="800" height="40" alt="New Channel" src="https://github.com/user-attachments/assets/53ffaea3-fc95-4b3b-aa7f-43007c40ddb8" />
-
-3. Enter a **Name** and an **ID or Key**
-4. Configure additional options (backends, images, storage, etc.)
-5. The channel is saved immediately
-
-A channel name and key together uniquely identify the channel. The key is also used to cryptographically secure messages when transmitted across Meshtastic or MeshCore networks. **AREDN traffic is not encrypted.**
-
----
-
-## Channel Configuration Options
-
-### Name and Key
-
-**Name:** Human-readable channel identifier (e.g., "TacNet", "Alerts")
-
-**Key:** Cryptographic identifier. You can:
-- **Paste a key** if you have one from another party (supports Meshtastic and MeshCore formats)
-- **Generate a key** using the **new key** dropdown:
-
-<img width="193" height="450" alt="NewKey" src="https://github.com/user-attachments/assets/5e8f17c3-c6fb-4824-b3c1-8713ea941327" />
-
-**Key Types:**
-
-| Key Type | Use Case | Networks |
-|----------|----------|----------|
-| 1 byte & 256 bit | Explicit key pairs | Meshtastic |
-| 128 bit | Maximum flexibility | Meshtastic + MeshCore |
-| Meshtastic modem presets | Match Meshtastic default channels (e.g., MediumFast) | Meshtastic |
-| MeshCore | Use MeshCore's standard primary channel | MeshCore |
-| Hash channel (`#name`) | Auto-generated from channel name (MeshCore feature) | All networks |
-| Open key (`og==`) | AREDN-only unencrypted channel | AREDN only |
-
-### Hash Channel Names
-
-If you start the channel name with `#` (hash), the key is automatically generated from the name and **cannot be changed**. This is a MeshCore convention that allows users to quickly create shared channels without exchanging complex keys.
-
-Example: `#TacNet` will always generate the same key on any Crow node, Meshtastic device, or MeshCore device.
-
-Hash channels work across **Crow, Meshtastic, MeshCore, and APRS:**
-- **Meshtastic/MeshCore:** Hash is computed as the first byte of SHA256(key); devices decode messages using this hash
-- **APRS:** When you create an APRS group with `/join #TacNet CALL1 CALL2`, the hash channel receives routed APRS messages from those callsigns
-- **Cross-network:** A single `#TacNet` channel can receive messages from all networks simultaneously
-
----
-
-## Backend Selection
-
-Each channel can be bound to one or more bridges/backends to route messages to other networks. Backends are only available if they are **enabled and configured** on your node.
-
-### Available Backends
-
-| Backend | Type | Prerequisite |
-|---------|------|--------------|
-| **Meshtastic** | Device bridge | Meshtastic device configured on LAN. See [Meshtastic](Meshtastic). |
-| **MeshCore** | Device bridge | MeshCore serial bridge configured. See [MeshCore](MeshCore). |
-| **APRS** | Radio gateway | APRS backend configured (APRS-IS, Dire Wolf, Xastir). See [APRS](APRS). |
-
-### Binding a Backend to a Channel
-
-**Via UI:**
-When editing a channel, toggle checkboxes for each backend you want to bind:
-- ☑ **Meshtastic** — Forward messages to Meshtastic device
-- ☑ **MeshCore** — Forward messages to MeshCore device
-- ☑ **APRS** — Forward messages to APRS network
-
-**Via Configuration File:**
-Edit `crow.conf.override` and add backend flags to channel entries:
+Use it when you want Crow to behave like the original UDP Meshtastic bridge.
 
 ```json
 {
-  "channels": [
-    {
-      "namekey": "TacNet AQ==",
-      "meshtastic": true,
-      "meshcore": true,
-      "aprs": true
-    }
-  ]
+  "meshtastic": {
+    "enabled": true
+  }
 }
 ```
 
-See [Configuration — Bridge Configurations](Configuration#bridge-configurations) for full config details.
+Expected selector log:
 
-### APRS Backend Selection (Multi-Backend)
-
-If you have multiple APRS backends configured (e.g., APRS-IS and Dire Wolf), you can bind a specific backend to a channel. Use the slash command:
-
-```
-/join #TacNet backend=direwolf1 KN6PLV KJ6DZB-4 message
+```text
+meshtastic_backend: selected udp backend
 ```
 
-Or configure in `crow.conf.override`:
+## MeshCore UDP Bridge
+
+This is the original MeshCore backend and remains the default compatibility path.
+
+```text
+Bridge channel: MeshCore UDP Device Bridge Channel
+Backend module: meshcore.uc
+Transport: UDP/multicast
+Port: 4402
+```
+
+Use it when you want Crow to behave like the original UDP MeshCore bridge.
 
 ```json
 {
-  "channels": [
-    {
-      "namekey": "TacNet AQ==",
-      "aprs": {
-        "backend_name": "direwolf1"
-      }
-    }
-  ]
+  "meshcore": {
+    "enabled": true
+  }
 }
 ```
 
-See [APRS](APRS) for backend configuration and naming.
+Expected selector log:
 
----
-
-## Modifying Existing Channels
-
-To change a channel's settings:
-
-1. Press the **cog icon** to open the channels list
-2. Click on the channel row to edit inline:
-   - **Name:** Click the name field to edit
-   - **Key:** Click the key field (cannot edit hash channels)
-   - **Max Messages:** Adjust storage limit
-   - **Images:** Toggle image support
-   - **Backends:** Toggle Meshtastic, MeshCore, APRS checkboxes
-   - **Winlink:** Toggle form support
-
-3. Changes are saved immediately
-
-**For advanced options** (e.g., specific APRS backend selection), edit `crow.conf.override` directly. See [Configuration](Configuration) for all options.
-
----
-
-## Channel Features
-
-### Max Messages
-
-AREDN devices have limited storage. Set the maximum number of messages this channel should retain. Older messages are automatically pruned when the limit is exceeded.
-
-### Images
-
-AREDN is high-bandwidth, so image sharing is supported. When enabled:
-- **Send/receive images** on this channel
-- **Meshtastic/MeshCore:** Placeholder text is sent (those networks don't support large image sizes)
-- **Storage:** Images are stored in RAM and deleted if space is needed
-- **Size:** Images are automatically reduced to ~1 MB before posting
-
-### Winlink
-
-[Winlink](Winlink) forms can be created and shared on channels that have this enabled. You can:
-- Create Winlink documents using installed form templates
-- Send/receive Winlink forms with other nodes
-- Store and archive forms in channel history
-
-Enable this option only on channels where you want form support.
-
----
-
-## Exporting Channel Messages
-
-You can export the message history of any channel in text or CSV format for archival, analysis, or sharing.
-
-### Export Text Format
-
-Export the current channel's messages as plain text:
-
-```
-/export
+```text
+meshcore_backend: selected udp backend
 ```
 
-or explicitly:
+## APRS Backend
 
-```
-/export text
-```
+APRS is independent of the Meshtastic and MeshCore backend selectors. Configure APRS separately using the APRS/KISS/APRS-IS settings for the deployed build.
 
-This exports all messages from the currently selected channel in plain-text format. The output is human-readable with timestamps and sender information.
-
-### Export CSV Format
-
-Export the current channel's messages as comma-separated values:
-
-```
-/export csv
+```text
+Bridge channel: APRS Backend Channel
+Backend: APRS/KISS/APRS-IS config
+Transport: APRS-IS, KISS TCP, or local TNC depending on deployment
 ```
 
-CSV format includes three columns:
-- **Timestamp** — When the message was sent (ISO 8601 format)
-- **From** — Sender callsign or node identifier
-- **Message** — Message text
+Example placeholder shape:
 
-CSV format is useful for:
-- Importing into spreadsheets (Excel, Google Sheets, etc.)
-- Data analysis or filtering
-- Archival in structured format
-- Programmatic processing
+```json
+{
+  "aprs": {
+    "enabled": true
+  }
+}
+```
 
-### Export Requirements
+Operator notes:
 
-- **Selected channel required** — You must have a channel open/selected
-- **At least one message** — The channel must contain at least one message to export
-- **File output** — Exports are printed in the UI message area, the user can copy & paste the text as needed.
+- APRS should continue to work whether Meshtastic/MeshCore are using UDP or API backends.
+- APRS should be included in regression tests after changing LoRa backend selection.
+- Do not mix APRS channel behavior with Meshtastic/MeshCore backend selection; they are separate layers.
 
-See [Commands — Export Commands](Commands#export-commands) for complete export command reference.
+See also: [APRS Bridge](APRS).
 
----
+## Experimental: Meshtastic API Backend
 
-## Removing a Channel
+This is the experimental Meshtastic TCP Port-API backend.
 
-Any channel except the primary AREDN channel can be removed by:
+```text
+Backend module: meshtastic_API.uc
+Transport: TCP Port-API
+Default Port-API port: 4403
+Status: experimental / opt-in
+Discovery: read-only runtime channel discovery
+```
 
-1. Pressing the **cog icon** to open the channels list
-2. Pressing the **minus button** on the right of the channel row
+Use it only when deliberately testing the TCP API path.
 
-The channel and all its messages are deleted.
+```json
+{
+  "meshtastic": {
+    "enabled": false
+  },
+  "meshtastic_api": {
+    "enabled": true,
+    "host": "192.168.4.1",
+    "port": 4403,
+    "channel_discovery": true,
+    "channel_sync": "read_only",
+    "channel_refresh_seconds": 600
+  }
+}
+```
 
----
+Replace `192.168.4.1` with the Meshtastic node IP.
 
-## Related Commands
+Expected logs:
 
-Common channel management slash commands:
+```text
+meshtastic_backend: selected tcp-port-api backend
+meshtastic_API: connected tcp-port-api 192.168.4.1:4403
+meshtastic_API: config request sent id=... reason=connect
+```
 
-| Command | Purpose |
-|---------|---------|
-| `/join #name` | Create/join a channel quickly |
-| `/channels` | List all available channels |
-| `/channels join <name> [key]` | Join by name |
-| `/channels leave <name>` | Leave a channel |
-| `/leave #name` | Leave and cleanup APRS group |
-| `/export` | Export current channel as plain text |
-| `/export text` | Export current channel as plain text (explicit) |
-| `/export csv` | Export current channel as CSV (timestamp, from, message) |
-| `/groups` | List APRS groups |
-| `/backends` | List APRS backends |
+Important Meshtastic API notes:
 
-See [Slash Commands](Commands) for complete command reference.
+- `channel_discovery` is disabled by default.
+- `channel_sync` currently supports `off` or `read_only` only.
+- Read-only discovery does not write Crow config files.
+- Read-only discovery does not push channel configuration back to the radio.
+- Raw PSKs must not be logged.
+- Do not run Meshtastic UDP and Meshtastic API at the same time unless explicitly testing selector failure handling.
 
----
+Alternative explicit selector form:
 
-## Related Topics
+```json
+{
+  "meshtastic": {
+    "enabled": true,
+    "backend": "api"
+  },
+  "meshtastic_api": {
+    "enabled": true,
+    "host": "192.168.4.1",
+    "port": 4403
+  }
+}
+```
 
-- [Configuration Reference](Configuration) — Advanced config options for channels and backends
-- [Commands](Commands) — Full slash command reference including `/join` and `/channels`
-- [APRS](APRS) — APRS backend setup and multi-backend configuration
-- [Meshtastic](Meshtastic) — Hardware and bridge setup for Meshtastic devices
-- [MeshCore](MeshCore) — Hardware and bridge setup for MeshCore devices
-- [Winlink](Winlink) — Winlink form setup and usage
+Accepted API selector values:
+
+```text
+api
+tcp-api
+port-api
+```
+
+For field testing, the clearer and safer pattern is still to set `meshtastic.enabled=false` and `meshtastic_api.enabled=true`.
+
+## Experimental: MeshCore TCP API Backend with Auto-Discovery
+
+This is the experimental MeshCore TCP API backend.
+
+```text
+Backend module: meshcore_tcp_api.uc
+Transport: TCP API
+Status: experimental / opt-in
+Discovery: companion/API discovery where supported by the backend
+```
+
+Use it only when deliberately testing the TCP API path.
+
+```json
+{
+  "meshcore": {
+    "enabled": false
+  },
+  "meshcore_tcp_api": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 4403
+  }
+}
+```
+
+Use `127.0.0.1` when the MeshCore companion/API service is on the same node. Use the service IP if it is reachable over the network.
+
+Expected log:
+
+```text
+meshcore_backend: selected tcp-api backend
+```
+
+Validation command:
+
+```sh
+logread -f | grep -Ei 'crow|meshcore_backend|meshcore_tcp_api|meshcore'
+```
+
+Important MeshCore API notes:
+
+- MeshCore UDP should be disabled while testing MeshCore TCP API.
+- The TCP API backend should fail/reconnect cleanly if the service is unavailable.
+- Do not run MeshCore UDP and MeshCore TCP API at the same time unless explicitly testing selector failure handling.
+
+Alternative explicit selector form:
+
+```json
+{
+  "meshcore": {
+    "enabled": true,
+    "backend": "api"
+  },
+  "meshcore_tcp_api": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 4403
+  }
+}
+```
+
+Accepted API selector values:
+
+```text
+api
+tcp-api
+companion-api
+```
+
+For field testing, the clearer and safer pattern is still to set `meshcore.enabled=false` and `meshcore_tcp_api.enabled=true`.
+
+## Joining channels
+
+After the backend/bridge setup is correct, configure or join channels.
+
+Channels determine where messages are allowed to route. Backends determine how Crow talks to each radio/transport.
+
+### Join by command
+
+If the running build supports slash commands, use the channel join command from chat/UI:
+
+```text
+/join #channel-name key=passphrase
+```
+
+For MeshCore group/channel testing, a slot-based group may need to be mapped before messages can route to a Crow channel.
+
+### Manual channel config pattern
+
+A Crow channel entry normally needs enough information to identify:
+
+- channel name;
+- `namekey`;
+- symmetric key;
+- any Meshtastic or MeshCore hash/index mapping used by the backend.
+
+Example conceptual channel record:
+
+```json
+{
+  "name": "AREDN-Local",
+  "namekey": "AREDN-Local <base64-key>",
+  "access_control": {
+    "require_callsign": true,
+    "allow": ["KJ6DZB", "W6*"],
+    "deny": []
+  }
+}
+```
+
+Exact channel object shape should follow the current Crow config schema in the deployed build.
+
+### Meshtastic API discovered channels
+
+When `meshtastic_api.channel_discovery=true`, discovered channels are runtime-only for now.
+
+The backend extracts:
+
+- channel index;
+- channel name;
+- PSK bytes;
+- runtime `namekey` form.
+
+Current limits:
+
+- discovered channels are not written to config;
+- discovered channels do not automatically overwrite operator-managed channels;
+- discovered channels do not push changes back to the Meshtastic radio;
+- raw PSKs are not logged.
+
+Use discovery to verify the radio's channel state, then deliberately add or map channels in Crow config when needed.
+
+## Validation
+
+After changing backend or channel configuration, restart Crow:
+
+```sh
+/etc/init.d/crow restart
+```
+
+Watch logs:
+
+```sh
+logread -f | grep -Ei 'crow|meshtastic_backend|meshcore_backend|meshtastic_API|meshcore_tcp_api|aprs'
+```
+
+Confirm selected backends:
+
+```text
+meshtastic_backend: selected udp backend
+meshcore_backend: selected udp backend
+```
+
+or, when testing APIs:
+
+```text
+meshtastic_backend: selected tcp-port-api backend
+meshcore_backend: selected tcp-api backend
+```
+
+Validation checklist:
+
+1. Crow starts without crashing.
+2. Only the intended backend for each family is selected.
+3. UDP backends remain default when legacy blocks are enabled.
+4. API backends connect or fail cleanly.
+5. APRS behavior is unchanged.
+6. Strict Gatekeeper still filters bridged LoRa traffic.
+7. Joined channels route as expected.
+8. No raw PSKs appear in logs.
+9. Read-only discovery does not modify persistent config.
+
+## Quick mode examples
+
+Both legacy UDP backends:
+
+```json
+{
+  "meshtastic": { "enabled": true },
+  "meshcore": { "enabled": true }
+}
+```
+
+Meshtastic API + MeshCore UDP:
+
+```json
+{
+  "meshtastic": { "enabled": false },
+  "meshtastic_api": {
+    "enabled": true,
+    "host": "192.168.4.1",
+    "port": 4403,
+    "channel_discovery": true,
+    "channel_sync": "read_only"
+  },
+  "meshcore": { "enabled": true }
+}
+```
+
+Meshtastic UDP + MeshCore API:
+
+```json
+{
+  "meshtastic": { "enabled": true },
+  "meshcore": { "enabled": false },
+  "meshcore_tcp_api": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 4403
+  }
+}
+```
+
+Both API backends:
+
+```json
+{
+  "meshtastic": { "enabled": false },
+  "meshtastic_api": {
+    "enabled": true,
+    "host": "192.168.4.1",
+    "port": 4403,
+    "channel_discovery": true,
+    "channel_sync": "read_only"
+  },
+  "meshcore": { "enabled": false },
+  "meshcore_tcp_api": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 4403
+  }
+}
+```
+
+## Safety notes
+
+- Backend setup comes before channel joining.
+- The default bridge channels are the Meshtastic UDP Device Bridge Channel, MeshCore UDP Device Bridge Channel, and APRS Backend Channel.
+- UDP remains the compatibility default for Meshtastic and MeshCore.
+- API backends are experimental until field validation passes.
+- Only one backend per transport family should be active.
+- Do not push channel config to radios until an explicit write-sync phase is designed and tested.

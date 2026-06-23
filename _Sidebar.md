@@ -1,26 +1,40 @@
-* [Installation](Installation)
-* [Getting Started](Getting-Started)
-* [Configuring Channels](Configuring-Channels)
-* [Slash Commands](Commands)
-* [Notifications](Notifications)
+# Crow Wiki
 
-* [Integrating with other mesh platforms](Integrations)
+## Pages
 
-* [Configuration Reference](Configuration)
+- [Home](Home)
+- [Change Log](Change-Log)
+- [Configuration](Configuration)
+- [Configuring Channels](Configuring-Channels)
+- [Backend Selection and Test Deployment](Backend-Selection-and-Deployment)
+- [Command Reference](Command-Reference)
+- [APRS Bridge](APRS)
+- [LoRa Gateway Tags](LoRa-Gateway-Tags)
+- [Meshtastic API Backend](Meshtastic-API)
+- [Memory Use](Memory-Use)
+- [Strict Gatekeeper](Strict-Gatekeeper)
+- [Winlink](Winlink)
+- [USB Storage](USB-Storage)
 
-* [Advanced Topics](Advanced-Configuration)
-> * [Supernodes](Supernodes)
-> * [Text Stores](Text-Stores)
-> * [USB Storage](USB-Storage)
-> * [Bridges](Bridges)
->> * [Meshtastic](Meshtastic)
->> * [MeshCore](MeshCore)
->> * [APRS](APRS)
->> * [LoRa Gateway Tags](LoRa-Gateway-Tags)
-> * [Strict Gatekeeper](Strict-Gatekeeper)
-> * [UI Tweaks](UI-Tweaks)
-> * [Memory Use](Memory-Use)
+## Markdown files
 
-* [Winlink](Winlink)
+- `APRS.md`
+- `Backend-Selection-and-Deployment.md`
+- `Change-Log.md`
+- `Command-Reference.md`
+- `Configuration.md`
+- `Configuring-Channels.md`
+- `Home.md`
+- `LoRa-Gateway-Tags.md`
+- `Meshtastic-API.md`
+- `Memory-Use.md`
+- `Strict-Gatekeeper.md`
+- `USB-Storage.md`
+- `Winlink.md`
+- `_Sidebar.md`
 
-* [Change Log](Change-Log)
+## Maintenance
+
+- Keep every `.md` wiki page linked here.
+- Keep `Home.md` and `_Sidebar.md` in sync.
+- When a wiki page is removed, remove it from both the Home page inventory and this sidebar.
