@@ -363,6 +363,87 @@ Discovered groups appear in `/cmd discover` and can be joined with `/join`.
 
 ---
 
+---
+
+## Raven Configuration Import
+
+If you are upgrading from **Raven** to **Crow**, configuration and runtime data can be automatically imported on first boot.
+
+### What Gets Imported
+
+The Raven-to-Crow migration script (`crow-migrate-raven.sh`) is a **one-time compatibility importer** that runs when Crow files do not exist. It preserves your:
+
+- **Callsign and location**
+- **Channel definitions** (with preserved keys and encryption settings)
+- **APRS/Meshtastic/MeshCore bridge config** (with automatic schema updates)
+- **Storage configuration** (USB device paths and quotas)
+- **Telemetry settings**
+- **UI preferences** (message alignment, key format, etc.)
+- **Strict Gatekeeper rules** and access control lists
+- **Message history and node databases**
+
+### How It Works
+
+1. **On first Crow boot**, the system checks for legacy Raven config at:
+   - `/etc/raven.conf`
+   - `/etc/raven.conf.override`
+   - `/var/crow/...` (runtime data)
+
+2. **If these files exist and Crow files do not**, the importer:
+   - Merges Raven's user-facing settings into Crow's default config
+   - **Validates each key** — unknown or deprecated settings are skipped
+   - **Does NOT blindly copy** entire config files (schema safety)
+   - Imports message history, node databases, and textstore from Raven runtime paths
+
+3. **After import**, Crow uses its own paths:
+   - `/etc/crow.conf` (default, auto-updated)
+   - `/etc/crow.conf.override` (your edits, preserved across updates)
+   - `/usr/local/crow/...` (code)
+
+### Safe Keys
+
+The following top-level config keys are considered stable and safe to import:
+
+```
+debug, role, callsign, location, messages, channels,
+storage, telemetry, ui, aprs, meshtastic, meshcore,
+arednmesh, websocket, platform_aredn, platform_debian
+```
+
+Any other keys in your old Raven config are **intentionally ignored** to prevent schema conflicts or deprecated settings from blocking Crow startup.
+
+### If You Have Both Crow and Raven Config
+
+- **Crow config wins.** If `/etc/crow.conf.override` exists, the importer does not run—your Crow config is already configured.
+- **Manual merge:** If you want to selectively re-import from Raven, manually copy the relevant keys from `/etc/raven.conf.override` into `/etc/crow.conf.override`, then restart Crow.
+
+### Troubleshooting Import Issues
+
+If import fails or you get unexpected config:
+
+1. Check the startup log:
+   ```bash
+   logread | grep crow-migrate
+   ```
+
+2. Inspect the merged config:
+   ```bash
+   cat /etc/crow.conf.override
+   ```
+
+3. If needed, manually edit `/etc/crow.conf.override` and restart:
+   ```bash
+   /etc/init.d/crow restart
+   ```
+
+### Do NOT Import From Raven If:
+
+- You are running a **fresh install** with no prior Raven config (import will not run)
+- You want a **clean slate** — delete Raven config files before Crow starts
+- You have **custom backend code** in Raven that is not compatible with Crow's schema
+
+---
+
 ## Related Topics
 
 - [Meshtastic Bridge Setup](Meshtastic)
