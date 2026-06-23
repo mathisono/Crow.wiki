@@ -20,9 +20,9 @@ Use this order when setting up a node:
 
 ## Initial setup
 
-Crow ships with bridge/channel concepts for the default bridge paths. Name these clearly before changing backend configuration.
+Crow ships with default bridge paths. The purpus of Crow is to provide a messaging app, that bridges backend modes to channel in concept.  Clearly name channels before changing backend configuration!
 
-The default bridge channels are:
+The default bridged channels are:
 
 | Default bridge channel | What it means | Default backend |
 | --- | --- | --- |
