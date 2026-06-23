@@ -82,6 +82,42 @@ Restart Crow:
 
 ---
 
+### MeshIP (AREDN) Bridge
+
+**Prerequisites:** Crow is running on an AREDN node with MeshIP connectivity. No external hardware required; MeshIP is the native AREDN mesh transport.
+
+Enable the bridge:
+
+```json
+{
+  "meship": {}
+}
+```
+
+**Client vs. Gateway Mode:**
+
+- **Client mode (default):** Messages from other AREDN nodes are received and displayed. Your node cannot forward messages between separate AREDN meshes.
+  ```json
+  {
+    "meship": {
+      "bridge": false
+    }
+  }
+  ```
+
+- **Gateway/Bridge mode:** Your node forwards messages between connected AREDN meshes (if they are split or use multi-radio gateways).
+  ```json
+  {
+    "meship": {
+      "bridge": true
+    }
+  }
+  ```
+
+**Channel Binding:** All channels automatically participate in MeshIP routing. You can bridge Meshtastic, MeshCore, and APRS traffic into AREDN channels using the channel configuration (see [Channel Configuration](Configuring-Channels)).
+
+---
+
 ### APRS Bridge
 
 **⚠️ Important:** APRS is public amateur-radio traffic. Encryption is prohibited under FCC Part 97. Keep `tx_enabled` disabled until you fully understand callsign, passcode, and operator control requirements.
@@ -261,6 +297,9 @@ A realistic configuration combining multiple features, including experimental AP
 {
   "callsign": "N0CALL-10",
   "meshtastic": {},
+  "meship": {
+    "bridge": false
+  },
   "storage": {
     "mode": "usb",
     "device": "/dev/sda1"
@@ -325,6 +364,7 @@ A realistic configuration combining multiple features, including experimental AP
 
 **Notes on the example:**
 
+- **MeshIP (AREDN) bridge:** The `meship` backend handles AREDN-to-AREDN MeshIP messaging. Set `"bridge": false` for client nodes (default); set `"bridge": true` for gateway/repeater nodes that forward between AREDN meshes.
 - **APRS multi-backend:** The `backends` (plural) config shows both APRS-IS and local Dire Wolf. Channels can bind to a specific backend via `"backend": "primary"`.
 - **MeshCore TCP API (experimental):** Enabled with host/port. Crow connects to a MeshCore TCP API endpoint and auto-discovers groups every 5 minutes.
 - **Meshtastic API (experimental):** Set to `false` by default. Enable only if you want to test the experimental API backend instead of UDP multicast.
@@ -437,7 +477,7 @@ The following top-level config keys are considered stable and safe to import:
 
 ```
 debug, role, callsign, location, messages, channels,
-storage, telemetry, ui, aprs, meshtastic, meshcore,
+storage, telemetry, ui, aprs, meshtastic, meshcore, meship,
 arednmesh, websocket, platform_aredn, platform_debian
 ```
 
