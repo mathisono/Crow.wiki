@@ -28,7 +28,7 @@ The default bridged channels are:
 | --- | --- | --- |
 | **Meshtastic UDP Device Bridge Channel** | Channel/path used for the original Meshtastic UDP device bridge. | `meshtastic.uc` |
 | **MeshCore UDP Device Bridge Channel** | Channel/path used for the original MeshCore UDP device bridge. | `meshcore.uc` |
-| **APRS Backend Channel** | Channel/path used for APRS/KISS/APRS-IS backend traffic when APRS is enabled. | APRS backend config |
+
 
 These are bridge/channel roles, not proof that a user has joined a chat channel yet. Configure the bridge backend first, then join or map specific operator channels.
 
