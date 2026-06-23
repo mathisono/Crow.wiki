@@ -41,7 +41,7 @@ Crow can bridge messages between several transport families. Start here before j
 | [MeshIP (AREDN) Bridge](#meship-aredn-bridge) | `meship.uc` | Native AREDN mesh transport | Yes |
 | [Meshtastic UDP Bridge](#meshtastic-udp-bridge) | `meshtastic.uc` | Legacy UDP/multicast device bridge | Yes |
 | [MeshCore UDP Bridge](#meshcore-udp-bridge) | `meshcore.uc` | Legacy UDP/multicast device bridge | Yes |
-| [APRS Backend](#aprs-backend) | APRS/KISS/APRS-IS backend config | Operator-configured APRS bridge | Optional |
+| [APRS Backend](#aprs-backend) | Text tnc/tcpIP KISS tnc/APRS-IS backend config | Operator-configured APRS bridge | Optional |
 | [Experimental: Meshtastic API Backend](#experimental-meshtastic-api-backend) | `meshtastic_API.uc` | Experimental TCP Port-API backend | No |
 | [Experimental: MeshCore TCP API Backend with Auto-Discovery](#experimental-meshcore-tcp-api-backend-with-auto-discovery) | `meshcore_tcp_api.uc` | Experimental TCP API backend | No |
 
