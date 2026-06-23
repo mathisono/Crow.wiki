@@ -9,9 +9,9 @@ Start with the backend/bridge setup first, then join or configure channels. The 
 Use this order when setting up a node:
 
 1. [Initial setup](#initial-setup)
-2. [Bridges](#bridges)
-3. [Meshtastic UDP Bridge](#meshtastic-udp-bridge)
-4. [MeshCore UDP Bridge](#meshcore-udp-bridge)
+2. [Meshtastic UDP Bridge](#meshtastic-udp-bridge)
+3. [MeshCore UDP Bridge](#meshcore-udp-bridge)
+4. [Mesh Chat]
 5. [APRS Backend](#aprs-backend)
 6. [Experimental: Meshtastic API Backend](#experimental-meshtastic-api-backend)
 7. [Experimental: MeshCore TCP API Backend with Auto-Discovery](#experimental-meshcore-tcp-api-backend-with-auto-discovery)
