@@ -9,9 +9,9 @@ Start with the backend/bridge setup first, then join or configure channels. The 
 Use this order when setting up a node:
 
 1. [Initial setup](#initial-setup)
-2. [Meshtastic UDP Bridge](#meshtastic-udp-bridge)
-3. [MeshCore UDP Bridge](#meshcore-udp-bridge)
-4. [Mesh Chat]
+2. [MeshIP (AREDN) Bridge](#meship-aredn-bridge)
+3. [Meshtastic UDP Bridge](#meshtastic-udp-bridge)
+4. [MeshCore UDP Bridge](#meshcore-udp-bridge)
 5. [APRS Backend](#aprs-backend)
 6. [Experimental: Meshtastic API Backend](#experimental-meshtastic-api-backend)
 7. [Experimental: MeshCore TCP API Backend with Auto-Discovery](#experimental-meshcore-tcp-api-backend-with-auto-discovery)
@@ -38,6 +38,7 @@ Crow can bridge messages between several transport families. Start here before j
 
 | Bridge section | Backend module | Status | Default? |
 | --- | --- | --- | --- |
+| [MeshIP (AREDN) Bridge](#meship-aredn-bridge) | `meship.uc` | Native AREDN mesh transport | Yes |
 | [Meshtastic UDP Bridge](#meshtastic-udp-bridge) | `meshtastic.uc` | Legacy UDP/multicast device bridge | Yes |
 | [MeshCore UDP Bridge](#meshcore-udp-bridge) | `meshcore.uc` | Legacy UDP/multicast device bridge | Yes |
 | [APRS Backend](#aprs-backend) | APRS/KISS/APRS-IS backend config | Operator-configured APRS bridge | Optional |
@@ -62,6 +63,56 @@ Default behavior:
 - APRS is independent and is enabled through APRS config.
 - API backends are not selected unless explicitly requested.
 - Only one backend per bridge family should be active at a time.
+
+## MeshIP (AREDN) Bridge
+
+This is the native AREDN mesh transport used for AREDN-to-AREDN routing and MeshIP messaging.
+
+```text
+Bridge channel: All AREDN channels use MeshIP
+Backend module: meship.uc
+Transport: MeshIP (native AREDN UDP/IP routing)
+Port: 4404
+```
+
+MeshIP is enabled by default and requires no external hardware—it uses the native AREDN mesh routing. Your Crow node is a full participant in the AREDN mesh.
+
+### Configuration
+
+Basic configuration:
+
+```json
+{
+  "meship": {}
+}
+```
+
+**Client vs. Gateway Mode:**
+
+- **Client mode (default, `"bridge": false`):** Your node receives messages from other AREDN nodes but does not forward between separate AREDN meshes.
+- **Gateway mode (`"bridge": true`):** Your node forwards messages between connected AREDN networks (useful for split-mesh bridges or multi-radio gateways).
+
+```json
+{
+  "meship": {
+    "bridge": true
+  }
+}
+```
+
+Restart Crow to apply changes:
+
+```bash
+/etc/init.d/crow restart
+```
+
+### Channel Binding
+
+All channels automatically use MeshIP for AREDN routing. You do not need to explicitly bind MeshIP to channels—it is the default transport layer for all messages on your AREDN node.
+
+You can **bridge other networks into AREDN:** Meshtastic, MeshCore, and APRS traffic can be routed into AREDN channels through their respective bridge configurations (see [Meshtastic UDP Bridge](#meshtastic-udp-bridge), [MeshCore UDP Bridge](#meshcore-udp-bridge), and [APRS Backend](#aprs-backend)).
+
+---
 
 ## Meshtastic UDP Bridge
 
