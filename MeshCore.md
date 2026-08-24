@@ -1,8 +1,112 @@
-# NOTE: These instructions are incomplete
+# NOTE: The legacy serial/UDP instructions below are retained for older deployments
 
 You should only enable the MeshCore bridge if you have an appropriate MeshCore device connected to the LAN interface on your Crow node.
 
 # MeshCore Bridge
+
+## MeshCore Companion TCP API
+
+For current Crow builds, the recommended direct MeshCore integration is the
+MeshCore Companion binary TCP API. The MeshCore device or Companion endpoint
+must be reachable from the AREDN node on TCP port `4403`.
+
+This is a binary framed protocol, not a line-oriented TCP console. Crow sends
+the Companion startup frame, receives the device self-info, drains queued
+messages after the `0x83` message-waiting notification, and sends text through
+the same persistent connection.
+
+Crow's current MeshCore backend is TCP-only. It does not open local
+`/dev/ttyUSB*` or `/dev/ttyACM*` devices. A Companion radio connected by USB
+needs a separate serial-to-TCP bridge; Crow connects to that bridge as if it
+were the radio endpoint. KISS is not the Companion protocol: Crow's `kiss_tcp`
+mode is APRS/AX.25 support, and the old MeshCore TNC/KISS backend is not part
+of the current code.
+
+### Configure Crow
+
+Add or edit the top-level configuration in `/etc/crow.conf` (use the override
+file if that is how your installation manages local settings):
+
+```json
+{
+  "meshcore": {
+    "enabled": false
+  },
+  "meshcore_tcp_api": {
+    "enabled": true,
+    "host": "192.168.4.1",
+    "port": 4403,
+    "max_pending_rx": 4,
+    "channel_discovery": true,
+    "channel_refresh_seconds": 600
+  }
+}
+```
+
+Use the MeshCore device/Companion IP for `host`, not the Crow node IP. Keep
+`meshcore.enabled` false so Crow does not select the UDP backend at the same
+time. Restart Crow after changing configuration:
+
+```sh
+/etc/init.d/crow restart
+nc -zv 192.168.4.1 4403
+logread | grep -E 'meshcore_backend|meshcore_tcp_api'
+```
+
+Expected startup output includes `selected tcp backend`, `connected tcp
+companion`, and `handshake sent`.
+
+### Public channel and custom channels
+
+The built-in MeshCore public channel is:
+
+```text
+MeshCore izOH6cXN6mrJ5e26oRXNcg==
+```
+
+It uses MeshCore channel slot `0` and is created automatically by Crow. To
+use a custom MeshCore channel, configure the same name/key in Crow. Enable
+`channel_discovery` to inspect slots `0` through `7`; discovery is runtime-only
+and does not persist channel secrets or create arbitrary Crow channels.
+
+If a custom slot cannot be resolved from discovery, provide an optional map:
+
+```json
+{
+  "meshcore_tcp_api": {
+    "enabled": true,
+    "host": "192.168.4.1",
+    "channel_slots": {
+      "MeshTalk AQ==": 2
+    }
+  }
+}
+```
+
+### Verify receive and send
+
+Send a unique message from another MeshCore node on the public channel. The
+message should appear in Crow. Backend status should show increasing
+`message_waiting`, `sync_requests`, and `frames_decoded`, followed by
+`no_more_messages`; `pending_rx` should remain bounded.
+
+Send a message from Crow on the public channel and verify a second MeshCore
+node receives it. Crow uses Companion command `0x03` for channel text and `0x02`
+for direct text when the recipient public-key prefix is known. The status
+counters `sends_ok`, `channel_sends_ok`, and `direct_sends_ok` help distinguish
+Crow writing a frame from confirmed radio delivery; radio-side delivery still
+requires a second node or device log.
+
+For developer-level protocol tests, see the repository
+`docs/MESHCORE_COMPANION_TCP_BACKEND.md` and run:
+
+```sh
+node tests/run_meshcore_tcp_api_tests.js
+```
+
+The legacy MeshCore2Net/UDP and direct-serial instructions below remain
+available for older deployments. They are not implemented by Crow's current
+TCP Companion backend; use an external bridge when the radio is USB-only.
 
 ## Firmware
 
