@@ -1,37 +1,40 @@
-# NOTE: The legacy serial/UDP instructions below are retained for older deployments
+# NOTE: The legacy UDP/MeshCore2Net instructions below are retained for older deployments
 
-You should only enable the MeshCore bridge if you have an appropriate MeshCore device connected to the LAN interface on your Crow node.
+You should only enable the MeshCore bridge if you have an appropriate MeshCore device available to your Crow node, either over the network or attached by USB.
 
 # MeshCore Bridge
 
-## MeshCore Companion TCP API
+## MeshCore Companion API
 
 For current Crow builds, the recommended direct MeshCore integration is the
-MeshCore Companion binary TCP API. The MeshCore device or Companion endpoint
-must be reachable from the AREDN node on TCP port `4403`.
+MeshCore Companion binary API. Crow can use it over TCP or over a local USB
+serial device.
 
-This is a binary framed protocol, not a line-oriented TCP console. Crow sends
-the Companion startup frame, receives the device self-info, drains queued
+This is a binary framed protocol, not a line-oriented command console. Crow
+sends the Companion startup frame, receives the device self-info, drains queued
 messages after the `0x83` message-waiting notification, and sends text through
 the same persistent connection.
 
-Crow's current MeshCore backend is TCP-only. It does not open local
-`/dev/ttyUSB*` or `/dev/ttyACM*` devices. A Companion radio connected by USB
-needs a separate serial-to-TCP bridge; Crow connects to that bridge as if it
-were the radio endpoint. KISS is not the Companion protocol: Crow's `kiss_tcp`
-mode is APRS/AX.25 support, and the old MeshCore TNC/KISS backend is not part
-of the current code.
+Crow supports complete Companion-protocol transmit and receive on both current
+transports:
+
+- TCP Companion API to a network-reachable MeshCore endpoint, normally port
+  `4403`.
+- USB serial Companion API through `/dev/ttyACM0` or `/dev/ttyUSB0`.
+
+KISS is not the MeshCore Companion protocol. Crow's `kiss_tcp` mode is
+APRS/AX.25 support and should not be used for MeshCore Companion traffic.
 
 ### Configure Crow
 
 Add or edit the top-level configuration in `/etc/crow.conf` (use the override
-file if that is how your installation manages local settings):
+file if that is how your installation manages local settings).
+
+For a network-connected Companion API, select TCP:
 
 ```json
 {
-  "meshcore": {
-    "enabled": false
-  },
+  "meshcore": { "backend": "tcp" },
   "meshcore_tcp_api": {
     "enabled": true,
     "host": "192.168.4.1",
@@ -43,18 +46,41 @@ file if that is how your installation manages local settings):
 }
 ```
 
-Use the MeshCore device/Companion IP for `host`, not the Crow node IP. Keep
-`meshcore.enabled` false so Crow does not select the UDP backend at the same
-time. Restart Crow after changing configuration:
+Use the MeshCore device/Companion IP for `host`, not the Crow node IP. The
+default TCP Companion API port is `4403`; do not use Crow's WebSocket/UI port
+for this setting.
+
+For a MeshCore node physically attached to the Crow host, select serial:
+
+```json
+{
+  "meshcore": { "backend": "serial" },
+  "meshcore_serial_api": {
+    "enabled": true,
+    "device": "/dev/ttyACM0",
+    "baud": 115200,
+    "app_start_profile": "crow_zeros",
+    "max_pending_rx": 4,
+    "channel_discovery": true,
+    "channel_refresh_seconds": 600
+  }
+}
+```
+
+`/dev/ttyUSB0` is also supported, and `meshcore_usb_api` is accepted as an
+alias for `meshcore_serial_api`. TCP is preferred when TCP and serial are both
+enabled without an explicit selector.
+
+Restart Crow after changing configuration:
 
 ```sh
 /etc/init.d/crow restart
 nc -zv 192.168.4.1 4403
-logread | grep -E 'meshcore_backend|meshcore_tcp_api'
+logread | grep -E 'meshcore_backend|meshcore_tcp_api|meshcore_serial_api'
 ```
 
-Expected startup output includes `selected tcp backend`, `connected tcp
-companion`, and `handshake sent`.
+Expected startup output includes `selected tcp backend` or `selected serial
+backend`, followed by a successful Companion handshake.
 
 ### Public channel and custom channels
 
@@ -97,6 +123,11 @@ counters `sends_ok`, `channel_sends_ok`, and `direct_sends_ok` help distinguish
 Crow writing a frame from confirmed radio delivery; radio-side delivery still
 requires a second node or device log.
 
+Direct replies require Crow to know the target MeshCore public-key prefix. Crow
+learns that prefix from a prior inbound direct message. If it is not known,
+Crow fails the direct send safely instead of sending a blind or malformed
+frame.
+
 For developer-level protocol tests, see the repository
 `docs/MESHCORE_COMPANION_TCP_BACKEND.md` and run:
 
@@ -104,9 +135,8 @@ For developer-level protocol tests, see the repository
 node tests/run_meshcore_tcp_api_tests.js
 ```
 
-The legacy MeshCore2Net/UDP and direct-serial instructions below remain
-available for older deployments. They are not implemented by Crow's current
-TCP Companion backend; use an external bridge when the radio is USB-only.
+The legacy MeshCore2Net/UDP instructions below remain available for older
+deployments. Current Companion TCP and USB serial setup is covered above.
 
 ## Firmware
 
@@ -222,47 +252,27 @@ Restart Crow after changing the configuration:
 
 ```sh
 /etc/init.d/crow restart
-logread -f | grep -Ei 'crow|meshcore_backend|meshcore_tcp_api|meshcore'
+logread -f | grep -Ei 'crow|meshcore_backend|meshcore_tcp_api|meshcore_serial_api|meshcore'
 ```
 
-### Features (Complete)
+### Features
 
-**Phase 1: Group Message Reception** ✅
-- ✅ TCP connection and Companion Protocol (MeshMonitor-compatible)
-- ✅ Frame detection (0x07 direct, 0x08 group, 0x82 skip)
-- ✅ Message routing to Crow's router (strict Gatekeeper filtering)
-- ✅ Slot-based channel identification (8 max channels)
+The Companion API backend supports:
 
-**Phase 2: Auto-Channel Discovery** ✅ (NEW — 2026-06-20)
-- ✅ Automatic detection of channels programmed on the radio
-- ✅ Queries radio's 8 memory slots (0-7) using CMD_GET_CHANNEL (0x1F)
-- ✅ Parses PACKET_CHANNEL_INFO (0x12) responses (50 bytes each)
-- ✅ Auto-creates Crow channels from discovered groups
-- ✅ Periodic sync every 5 minutes (configurable)
-- ✅ Change detection:
-  - Detects **new channels** programmed into the radio
-  - Detects **deleted channels** (slots cleared)
-  - Detects **renamed channels**
-  - Detects **key rotations** (AES secret changes)
-
-**Phase 3: AREDN Bridging** ✅
-- ✅ Group message tagging for FCC Part 97 compliance
-- ✅ Format: `[CALLSIGN@MCGW-GroupName via GW]`
-- ✅ Audit logging of all group→AREDN bridges
-
-**Phase 4: Discovery UI & Access Control** ✅
-- ✅ `/cmd discover` — List auto-discovered MeshCore groups
-- ✅ `/cmd info <namekey>` — Show channel details
-- ✅ `/join #name key=passphrase` — One-shot channel join (SHA-256)
-- ✅ Per-channel callsign ACLs (allow/deny lists, wildcards)
-- ✅ Weak-identity enforcement for group messages
+- TCP connection and USB serial Companion framing.
+- Direct and channel message receive.
+- Direct transmit with `0x02` when the recipient public-key prefix is known.
+- Channel transmit with `0x03` through the resolved MeshCore channel slot.
+- Bounded queue draining after `0x83` message-waiting notifications.
+- Slot-based channel discovery and refresh.
+- Message routing through Crow's normal router and Strict Gatekeeper checks.
 
 ### How It Works
 
 #### Initial Discovery (Startup)
 
-When Crow boots with MeshCore TCP enabled:
-1. Connects to MeshCore device (Companion API, port 4403)
+When Crow boots with MeshCore Companion enabled:
+1. Connects to the MeshCore device by TCP port `4403` or USB serial
 2. Sends CMD_GET_CHANNEL (0x1F) query for each slot 0-7
 3. Receives PACKET_CHANNEL_INFO (0x12) responses
 4. Parses channel name, secret key, and configuration status
@@ -331,42 +341,6 @@ See [Commands.md](Commands) for details.
 - **Callsign Enforcement:** Two-layer gatekeeper (global + per-channel)
 - **Key Derivation:** SHA-256 from passphrase (one-shot, not stored)
 - **Wildcard ACLs:** Support patterns like `K*`, `*DZB`, exact matches
-
-### Implementation Status
-
-| Component | Status | Details |
-|-----------|--------|----------|
-| Frame detection | ✅ | Companion framed protocol with bounded parsing |
-| TCP handshake | ✅ | CMD_APP_START and self-info response |
-| USB handshake | ✅ | Shared Companion framing with serial app-start profile |
-| Direct RX/TX | ✅ | Direct message decode and `0x02` send framing |
-| Channel RX/TX | ✅ | Public/group message decode and `0x03` send framing |
-| Message queue drain | ✅ | `0x83` message-waiting and bounded `0x0A` pulls |
-| Slot querying | ✅ | CMD_GET_CHANNEL (0x1F) |
-| Response parsing | ✅ | PACKET_CHANNEL_INFO parser |
-| Empty slot detection | ✅ | is_configured logic |
-| Periodic sync | ✅ | Configurable channel refresh interval |
-| Change detection | ✅ | New/deleted/renamed/key rotation |
-| Auto-channel creation | ✅ | Integration with channel.uc |
-| /cmd discover | ✅ | Lists groups |
-| /cmd info | ✅ | Channel details |
-| /join key= | ✅ | One-shot join |
-| Per-channel ACL | ✅ | Wildcard patterns |
-| AREDN tagging | ✅ | [CALL@MCGW-Group via GW] |
-
-**All 4 phases complete and tested.** Ready for device validation.
-
-### Next Steps
-
-**Week 1 (Testing):**
-- Device testing of frame detection and routing
-- Verify auto-discovery on real MeshCore radio
-- Validate periodic sync and change detection
-
-**Week 2 (Deployment):**
-- Full integration testing
-- AREDN bridging validation
-- Production deployment
 
 ### References
 

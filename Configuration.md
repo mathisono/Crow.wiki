@@ -130,6 +130,7 @@ Use this when the MeshCore device exposes its Companion API on the network, norm
 ```
 
 The host is the MeshCore device or Companion API bridge, not Crow's WebSocket port (`4404`).
+The default Companion TCP port is `4403`.
 
 #### USB serial Companion API
 
@@ -151,6 +152,25 @@ Use this when the MeshCore node is physically attached to the Crow host:
 `/dev/ttyUSB0` is also supported. `meshcore_usb_api` is accepted as an alias for `meshcore_serial_api`.
 
 The USB path uses the binary Companion protocol directly. It is not a line-oriented CLI and Crow does not shell out to `meshcore-cli`.
+
+Both Companion transports support receive and transmit. Crow sends channel text
+with Companion command `0x03` after resolving the MeshCore channel slot. Crow
+sends direct text with `0x02` only after it has learned the recipient's
+MeshCore public-key prefix from an inbound direct message.
+
+Useful optional settings for both paths:
+
+```json
+{
+  "meshcore_tcp_api": {
+    "max_pending_rx": 4,
+    "channel_discovery": true,
+    "channel_refresh_seconds": 600
+  }
+}
+```
+
+For USB serial, use the same fields under `meshcore_serial_api`.
 
 #### Legacy UDP
 

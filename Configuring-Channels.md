@@ -318,6 +318,20 @@ Use serial when the MeshCore node is physically connected to the Crow host:
 `meshcore_serial_api`. USB uses the binary Companion protocol directly; it is
 not a line CLI and Crow does not invoke `meshcore-cli`.
 
+### Transmit behavior
+
+The TCP and USB serial paths use the same transmit code:
+
+- channel messages use Companion command `0x03` and the resolved MeshCore slot;
+- direct messages use Companion command `0x02`;
+- direct replies require a learned MeshCore public-key prefix from a previous
+  inbound direct message;
+- if Crow does not know the direct recipient prefix, it fails the send safely.
+
+For channel transmit, Crow resolves the slot from the message metadata,
+runtime channel discovery, explicit `channel_slots`/`channel_map` config, or
+the public MeshCore channel slot `0`.
+
 ### Backend selection
 
 Accepted explicit selectors are:
