@@ -66,9 +66,60 @@ Crow will then receive MeshCore traffic from the MeshCore device connected to th
 
 ---
 
-## MeshCore TCP API Backend with Auto-Discovery
+## MeshCore Companion API Backends
 
-Crow includes a `meshcore_tcp_api` backend that connects directly via TCP to a MeshCore device's Companion API (port 4403). This backend now includes **full auto-channel discovery** (Phase 2 implementation).
+Crow includes a `meshcore_tcp_api` backend that connects directly to a MeshCore
+device's binary Companion API. It supports complete direct and channel TX/RX,
+bounded message-queue draining, reconnects, and optional channel discovery.
+The same implementation is used by the USB serial backend.
+
+### Transport choices
+
+For a network-connected Companion API, select TCP:
+
+```json
+{
+  "meshcore": { "backend": "tcp" },
+  "meshcore_tcp_api": {
+    "enabled": true,
+    "host": "10.245.94.47",
+    "port": 4403,
+    "channel_discovery": true
+  }
+}
+```
+
+For a MeshCore node physically attached to the Crow host's USB port, select
+serial:
+
+```json
+{
+  "meshcore": { "backend": "serial" },
+  "meshcore_serial_api": {
+    "enabled": true,
+    "device": "/dev/ttyACM0",
+    "baud": 115200,
+    "app_start_profile": "crow_zeros",
+    "channel_discovery": true
+  }
+}
+```
+
+`/dev/ttyUSB0` is also supported, and `meshcore_usb_api` is an accepted alias
+for `meshcore_serial_api`. USB is binary Companion framing, not a line-oriented
+CLI; Crow does not shell out to `meshcore-cli`.
+
+The transport selector accepts `tcp`, `api`, `tcp-api`, and `companion-api` for
+TCP; `serial`, `serial-api`, `usb`, and `usb-api` for USB; and `udp` for the
+legacy UDP backend. A channel entry alone does not enable a backend. If TCP
+and serial are both configured without an explicit selector, TCP wins.
+
+Restart Crow after changing the configuration:
+
+```sh
+/etc/init.d/crow restart
+logread -f | grep -Ei 'crow|meshcore_backend|meshcore_tcp_api|meshcore'
+```
 
 ### Features (Complete)
 
@@ -141,16 +192,19 @@ Crow detects:
 
 ### Configuration
 
-Enable auto-discovery in `Configuration.md` (meshcore_discovery section):
+Enable discovery in the transport configuration:
 
 ```javascript
-"meshcore_discovery": {
+"meshcore_tcp_api": {
   "enabled": true,
-  "sync_interval_ms": 300000    // 5 minutes (default)
+  "host": "127.0.0.1",
+  "port": 4403,
+  "channel_discovery": true,
+  "channel_refresh_seconds": 300
 }
 ```
 
-For full configuration details, see [Configuration — MeshCore TCP API](Configuration#meshcore-tcp-api-backend).
+For full configuration details, see [Configuration — MeshCore Bridge](Configuration#meshcore-bridge).
 
 ### Joining Auto-Discovered Channels
 
@@ -178,12 +232,16 @@ See [Commands.md](Commands) for details.
 
 | Component | Status | Details |
 |-----------|--------|----------|
-| Frame detection | ✅ | 0x07, 0x08, 0x82 types |
-| TCP handshake | ✅ | HELLO only (no SUBSCRIBE) |
+| Frame detection | ✅ | Companion framed protocol with bounded parsing |
+| TCP handshake | ✅ | CMD_APP_START and self-info response |
+| USB handshake | ✅ | Shared Companion framing with serial app-start profile |
+| Direct RX/TX | ✅ | Direct message decode and `0x02` send framing |
+| Channel RX/TX | ✅ | Public/group message decode and `0x03` send framing |
+| Message queue drain | ✅ | `0x83` message-waiting and bounded `0x0A` pulls |
 | Slot querying | ✅ | CMD_GET_CHANNEL (0x1F) |
 | Response parsing | ✅ | PACKET_CHANNEL_INFO parser |
 | Empty slot detection | ✅ | is_configured logic |
-| Periodic sync | ✅ | 5-min interval |
+| Periodic sync | ✅ | Configurable channel refresh interval |
 | Change detection | ✅ | New/deleted/renamed/key rotation |
 | Auto-channel creation | ✅ | Integration with channel.uc |
 | /cmd discover | ✅ | Lists groups |
@@ -209,6 +267,6 @@ See [Commands.md](Commands) for details.
 ### References
 
 - [Commands.md](Commands) — `/cmd discover`, `/cmd info`, `/join`
-- [Configuration.md](Configuration) — meshcore_discovery config
+- [Configuration.md](Configuration) — MeshCore TCP and USB configuration
 - [Strict-Gatekeeper.md](Strict-Gatekeeper) — Per-channel ACL patterns
 - [Configuring-Channels.md](Configuring-Channels) — Channel management

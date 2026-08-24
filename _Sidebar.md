@@ -6,6 +6,7 @@
 - [Change Log](Change-Log)
 - [Configuration](Configuration)
 - [Configuring Channels](Configuring-Channels)
+- [MeshCore](MeshCore)
 - [Backend Selection and Test Deployment](Backend-Selection-and-Deployment)
 - [Command Reference](Command-Reference)
 - [APRS Bridge](APRS)
@@ -24,6 +25,7 @@
 - `Command-Reference.md`
 - `Configuration.md`
 - `Configuring-Channels.md`
+- `MeshCore.md`
 - `Home.md`
 - `LoRa-Gateway-Tags.md`
 - `Meshtastic-API.md`

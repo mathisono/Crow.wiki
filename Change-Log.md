@@ -4,6 +4,24 @@ Chronological record of code and documentation changes to the Crow project. New 
 
 ---
 
+## 2026-08-24
+
+### Crow: complete MeshCore Companion TCP and USB backends
+**Crow commit:** `421aa78`
+
+- Added shared Companion-protocol TX/RX support for direct and public/channel messages over TCP and USB serial.
+- Added the `meshcore_serial_api` USB backend wrapper and transport selection aliases.
+- Added bounded message-queue draining, reconnect handling, channel discovery, and backend status reporting.
+- Hardened ucode compatibility by removing JavaScript-only `undefined` checks, fixing forward references, and lazy-loading the serial wrapper.
+- Updated MeshCore configuration, router ingress handling, tests, and deployment documentation.
+
+### Wiki: document MeshCore Companion TCP and USB configuration
+
+- Updated `MeshCore.md`, `Configuration.md`, and `Configuring-Channels.md` with TCP, USB serial, and legacy UDP selection guidance.
+- Added MeshCore to the wiki home page and sidebar navigation.
+
+---
+
 ## 2026-06-18
 
 ### Wiki: consolidate Strict Gatekeeper pages; rewrite LoRa Gateway Tags

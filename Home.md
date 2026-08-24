@@ -12,6 +12,7 @@ Crow is the rebranded home for the Raven mesh messaging work. This wiki is the w
 | [Change Log](Change-Log) | `Change-Log.md` | Raven-to-Crow feature and documentation change tracking. |
 | [Configuration](Configuration) | `Configuration.md` | Operator configuration how-to for backend selection, Meshtastic API, and MeshCore TCP API setup. |
 | [Configuring Channels](Configuring-Channels) | `Configuring-Channels.md` | Channel setup workflow: bridges/backends first, then Meshtastic, MeshCore, APRS, and joining channels. |
+| [MeshCore](MeshCore) | `MeshCore.md` | MeshCore Companion API TCP, USB serial, channel discovery, and legacy bridge setup. |
 | [Backend Selection and Test Deployment](Backend-Selection-and-Deployment) | `Backend-Selection-and-Deployment.md` | Backend selector behavior, default UDP compatibility, package rebuild, deployment, and validation workflow. |
 | [Command Reference](Command-Reference) | `Command-Reference.md` | User-facing slash commands and APRS chat command forms. |
 | [APRS Bridge](APRS) | `APRS.md` | APRS-IS, KISS TCP, APRS passcode, APRS group messaging, and Part 97-safe channel behavior. |
@@ -34,6 +35,7 @@ Change-Log.md
 Command-Reference.md
 Configuration.md
 Configuring-Channels.md
+MeshCore.md
 Home.md
 LoRa-Gateway-Tags.md
 Meshtastic-API.md

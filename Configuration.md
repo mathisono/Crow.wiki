@@ -41,7 +41,7 @@ Crow can bridge messages between several transport families. Each bridge backend
 | --- | --- | --- | --- | --- |
 | [MeshIP (AREDN) Bridge](#meship-aredn-bridge) | `meship` | Default | MeshIP (native AREDN) | AREDN-to-AREDN mesh routing and client messaging |
 | [Meshtastic Bridge](#meshtastic-bridge) | `meshtastic` | Default | UDP/multicast | Bridge to Meshtastic devices on your LAN |
-| [MeshCore Bridge](#meshcore-bridge) | `meshcore` | Default | Serial/UDP | Bridge to MeshCore devices via Raspberry Pi gateway |
+| [MeshCore Bridge](#meshcore-bridge) | `meshcore`, `meshcore_tcp_api`, `meshcore_serial_api` | Opt-in | UDP/TCP/USB serial | Bridge to MeshCore Companion devices |
 | [APRS Bridge](#aprs-bridge) | `aprs` | Optional | APRS-IS/KISS TCP | Amateur radio APRS network integration |
 
 ---
@@ -111,17 +111,60 @@ Enable the bridge:
 
 ### MeshCore Bridge
 
-**Prerequisites:** MeshCore device connected via serial port (typically `/dev/ttyACM0`) through a Raspberry Pi running the MeshCore2Net bridge. See [MeshCore](MeshCore) for full hardware and software setup.
+Crow supports three MeshCore transport choices. The Companion TCP and USB/serial paths share the same framed TX/RX implementation; only the transport changes.
 
-Enable the bridge:
+#### TCP Companion API
+
+Use this when the MeshCore device exposes its Companion API on the network, normally port `4403`:
 
 ```json
 {
-  "meshcore": {}
+  "meshcore": { "backend": "tcp" },
+  "meshcore_tcp_api": {
+    "enabled": true,
+    "host": "10.245.94.47",
+    "port": 4403,
+    "channel_discovery": true
+  }
 }
 ```
 
-Restart Crow:
+The host is the MeshCore device or Companion API bridge, not Crow's WebSocket port (`4404`).
+
+#### USB serial Companion API
+
+Use this when the MeshCore node is physically attached to the Crow host:
+
+```json
+{
+  "meshcore": { "backend": "serial" },
+  "meshcore_serial_api": {
+    "enabled": true,
+    "device": "/dev/ttyACM0",
+    "baud": 115200,
+    "app_start_profile": "crow_zeros",
+    "channel_discovery": true
+  }
+}
+```
+
+`/dev/ttyUSB0` is also supported. `meshcore_usb_api` is accepted as an alias for `meshcore_serial_api`.
+
+The USB path uses the binary Companion protocol directly. It is not a line-oriented CLI and Crow does not shell out to `meshcore-cli`.
+
+#### Legacy UDP
+
+The original UDP backend remains available with:
+
+```json
+{
+  "meshcore": { "backend": "udp" }
+}
+```
+
+Set an explicit backend when more than one transport configuration is present. Without an explicit selector, TCP is preferred over serial, and serial is preferred over UDP only when TCP is not enabled.
+
+Restart Crow after changing the configuration:
 
 ```bash
 /etc/init.d/crow restart
@@ -344,12 +387,9 @@ A realistic configuration combining multiple features, including experimental AP
   "meshcore_tcp_api": {
     "enabled": true,
     "host": "192.168.1.100",
-    "port": 4040,
-    "reconnect_interval_ms": 5000
-  },
-  "meshcore_discovery": {
-    "enabled": true,
-    "sync_interval_ms": 300000
+    "port": 4403,
+    "channel_discovery": true,
+    "channel_refresh_seconds": 300
   },
   "meshtastic_api": {
     "enabled": false,
@@ -377,7 +417,7 @@ A realistic configuration combining multiple features, including experimental AP
 
 - **MeshIP (AREDN) bridge:** The `meship` backend handles AREDN-to-AREDN MeshIP messaging. Set `"bridge": false` for client nodes (default); set `"bridge": true` for gateway/repeater nodes that forward between AREDN meshes.
 - **APRS multi-backend:** The `backends` (plural) config shows both APRS-IS and local Dire Wolf. Channels can bind to a specific backend via `"backend": "primary"`.
-- **MeshCore TCP API (experimental):** Enabled with host/port. Crow connects to a MeshCore TCP API endpoint and auto-discovers groups every 5 minutes.
+- **MeshCore Companion API:** Enabled with `meshcore.backend` plus `meshcore_tcp_api` or `meshcore_serial_api`. TCP uses port `4403`; USB uses `/dev/ttyACM0` or `/dev/ttyUSB0`. Channel discovery is enabled with `channel_discovery`.
 - **Meshtastic API (experimental):** Set to `false` by default. Enable only if you want to test the experimental API backend instead of UDP multicast.
 - **Per-channel backend binding:** Channels can specify which APRS backend to use via the `"backend"` field. If omitted, the default (first defined) is used.
 - **Channel telemetry:** Set to `false` for APRS channels (FCC Part 97 compliance); `true` for mesh/AREDN channels to collect air-quality and environmental data.
@@ -429,9 +469,12 @@ When running a MeshCore TCP API backend, Crow can auto-discover group channels p
 
 ```json
 {
-  "meshcore_discovery": {
+  "meshcore_tcp_api": {
     "enabled": true,
-    "sync_interval_ms": 300000
+    "host": "127.0.0.1",
+    "port": 4403,
+    "channel_discovery": true,
+    "channel_refresh_seconds": 300
   }
 }
 ```
@@ -439,7 +482,7 @@ When running a MeshCore TCP API backend, Crow can auto-discover group channels p
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `enabled` | boolean | `false` | Enable group discovery and periodic sync. |
-| `sync_interval_ms` | integer | `300000` | How often (ms) to re-query radio slots for changes. |
+| `channel_refresh_seconds` | integer | `300` | How often (seconds) to re-query radio slots for changes. |
 
 Discovered groups appear in `/cmd discover` and can be joined with `/join`.
 

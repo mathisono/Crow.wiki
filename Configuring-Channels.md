@@ -14,7 +14,7 @@ Use this order when setting up a node:
 4. [MeshCore UDP Bridge](#meshcore-udp-bridge)
 5. [APRS Backend](#aprs-backend)
 6. [Experimental: Meshtastic API Backend](#experimental-meshtastic-api-backend)
-7. [Experimental: MeshCore TCP API Backend with Auto-Discovery](#experimental-meshcore-tcp-api-backend-with-auto-discovery)
+7. [MeshCore Companion API Backend](#meshcore-companion-api-backend)
 8. [Joining channels](#joining-channels)
 9. [Validation](#validation)
 
@@ -43,7 +43,7 @@ Crow can bridge messages between several transport families. Start here before j
 | [MeshCore UDP Bridge](#meshcore-udp-bridge) | `meshcore.uc` | Legacy UDP/multicast device bridge | Yes |
 | [APRS Backend](#aprs-backend) | Text tnc/tcpIP KISS tnc/APRS-IS backend config | Operator-configured APRS bridge | Optional |
 | [Experimental: Meshtastic API Backend](#experimental-meshtastic-api-backend) | `meshtastic_API.uc` | Experimental TCP Port-API backend | No |
-| [Experimental: MeshCore TCP API Backend with Auto-Discovery](#experimental-meshcore-tcp-api-backend-with-auto-discovery) | `meshcore_tcp_api.uc` | Experimental TCP API backend | No |
+| [MeshCore Companion API Backend](#meshcore-companion-api-backend) | `meshcore_tcp_api.uc`, `meshcore_serial_api.uc` | Companion TCP/USB backend | Opt-in |
 
 The bridge setup layer decides **how Crow talks to each transport**. Channel setup decides **which message groups/keys are allowed to route**.
 
@@ -271,77 +271,79 @@ port-api
 
 For field testing, the clearer and safer pattern is still to set `meshtastic.enabled=false` and `meshtastic_api.enabled=true`.
 
-## Experimental: MeshCore TCP API Backend with Auto-Discovery
+## MeshCore Companion API Backend
 
-This is the experimental MeshCore TCP API backend.
+Crow's MeshCore backend supports complete Companion-protocol TX and RX for both
+network TCP and local USB serial transports. The implementation is shared, so
+direct messages, public/channel messages, queue draining, reconnects, and
+channel discovery use the same framing and routing logic on both transports.
 
-```text
-Backend module: meshcore_tcp_api.uc
-Transport: TCP API
-Status: experimental / opt-in
-Discovery: companion/API discovery where supported by the backend
-```
+### TCP
 
-Use it only when deliberately testing the TCP API path.
+Use TCP when the Companion API is reachable over the network:
 
 ```json
 {
-  "meshcore": {
-    "enabled": false
-  },
+  "meshcore": { "backend": "tcp" },
   "meshcore_tcp_api": {
     "enabled": true,
-    "host": "127.0.0.1",
-    "port": 4403
+    "host": "10.245.94.47",
+    "port": 4403,
+    "channel_discovery": true
   }
 }
 ```
 
-Use `127.0.0.1` when the MeshCore companion/API service is on the same node. Use the service IP if it is reachable over the network.
+The default TCP port is `4403`. Crow's WebSocket UI is normally on a different
+port, such as `4404`; do not use the UI port for `meshcore_tcp_api.host/port`.
 
-Expected log:
+### USB serial
 
-```text
-meshcore_backend: selected tcp-api backend
+Use serial when the MeshCore node is physically connected to the Crow host:
+
+```json
+{
+  "meshcore": { "backend": "serial" },
+  "meshcore_serial_api": {
+    "enabled": true,
+    "device": "/dev/ttyACM0",
+    "baud": 115200,
+    "app_start_profile": "crow_zeros",
+    "channel_discovery": true
+  }
+}
 ```
 
-Validation command:
+`/dev/ttyUSB0` is also supported. `meshcore_usb_api` is an accepted alias for
+`meshcore_serial_api`. USB uses the binary Companion protocol directly; it is
+not a line CLI and Crow does not invoke `meshcore-cli`.
+
+### Backend selection
+
+Accepted explicit selectors are:
+
+```text
+TCP:   api, tcp, tcp-api, companion-api
+USB:   serial, serial-api, usb, usb-api
+UDP:   udp
+```
+
+When no explicit selector is set, an enabled TCP configuration is preferred,
+then serial, then the legacy UDP backend. A channel entry by itself does not
+enable a MeshCore backend; one of the transport configurations above is also
+required.
+
+### Validation
+
+Restart Crow after changing configuration:
 
 ```sh
+/etc/init.d/crow restart
 logread -f | grep -Ei 'crow|meshcore_backend|meshcore_tcp_api|meshcore'
 ```
 
-Important MeshCore API notes:
-
-- MeshCore UDP should be disabled while testing MeshCore TCP API.
-- The TCP API backend should fail/reconnect cleanly if the service is unavailable.
-- Do not run MeshCore UDP and MeshCore TCP API at the same time unless explicitly testing selector failure handling.
-
-Alternative explicit selector form:
-
-```json
-{
-  "meshcore": {
-    "enabled": true,
-    "backend": "api"
-  },
-  "meshcore_tcp_api": {
-    "enabled": true,
-    "host": "127.0.0.1",
-    "port": 4403
-  }
-}
-```
-
-Accepted API selector values:
-
-```text
-api
-tcp-api
-companion-api
-```
-
-For field testing, the clearer and safer pattern is still to set `meshcore.enabled=false` and `meshcore_tcp_api.enabled=true`.
+The expected startup messages include `selected tcp backend` or
+`selected serial backend`, followed by a successful Companion handshake.
 
 ## Joining channels
 
@@ -504,7 +506,7 @@ Meshtastic UDP + MeshCore API:
 ```json
 {
   "meshtastic": { "enabled": true },
-  "meshcore": { "enabled": false },
+  "meshcore": { "backend": "tcp" },
   "meshcore_tcp_api": {
     "enabled": true,
     "host": "127.0.0.1",
@@ -525,7 +527,7 @@ Both API backends:
     "channel_discovery": true,
     "channel_sync": "read_only"
   },
-  "meshcore": { "enabled": false },
+  "meshcore": { "backend": "tcp" },
   "meshcore_tcp_api": {
     "enabled": true,
     "host": "127.0.0.1",
