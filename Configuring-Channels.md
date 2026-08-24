@@ -316,7 +316,7 @@ Use serial when the MeshCore node is physically connected to the Crow host:
 
 `/dev/ttyUSB0` is also supported. `meshcore_usb_api` is an accepted alias for
 `meshcore_serial_api`. USB uses the binary Companion protocol directly; it is
-not a line CLI and Crow does not invoke `meshcore-cli`.
+not a line-oriented CLI and Crow does not invoke `meshcore-cli`.
 
 ### Transmit behavior
 
@@ -353,7 +353,7 @@ Restart Crow after changing configuration:
 
 ```sh
 /etc/init.d/crow restart
-logread -f | grep -Ei 'crow|meshcore_backend|meshcore_tcp_api|meshcore'
+logread -f | grep -Ei 'crow|meshcore_backend|meshcore_tcp_api|meshcore_serial_api|meshcore'
 ```
 
 The expected startup messages include `selected tcp backend` or

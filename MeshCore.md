@@ -1,36 +1,32 @@
-# NOTE: The legacy UDP/MeshCore2Net instructions below are retained for older deployments
-
-You should only enable the MeshCore bridge if you have an appropriate MeshCore device available to your Crow node, either over the network or attached by USB.
-
 # MeshCore Bridge
+
+You should only enable the MeshCore bridge if you have an appropriate MeshCore
+device available to your Crow node, either over the network or attached by USB.
 
 ## MeshCore Companion API
 
-For current Crow builds, the recommended direct MeshCore integration is the
-MeshCore Companion binary API. Crow can use it over TCP or over a local USB
-serial device.
+For current Crow builds, the recommended MeshCore integration is the MeshCore
+Companion binary API. Crow can use the same Companion message backend over:
+
+- TCP to a network-reachable MeshCore endpoint, normally port `4403`.
+- USB serial through `/dev/ttyACM0` or `/dev/ttyUSB0`.
 
 This is a binary framed protocol, not a line-oriented command console. Crow
-sends the Companion startup frame, receives the device self-info, drains queued
-messages after the `0x83` message-waiting notification, and sends text through
-the same persistent connection.
-
-Crow supports complete Companion-protocol transmit and receive on both current
-transports:
-
-- TCP Companion API to a network-reachable MeshCore endpoint, normally port
-  `4403`.
-- USB serial Companion API through `/dev/ttyACM0` or `/dev/ttyUSB0`.
+sends the Companion startup frame, receives device self-info, drains queued
+messages after `0x83` message-waiting notifications, and sends text through the
+same backend.
 
 KISS is not the MeshCore Companion protocol. Crow's `kiss_tcp` mode is
 APRS/AX.25 support and should not be used for MeshCore Companion traffic.
 
-### Configure Crow
+## Configure Crow
 
-Add or edit the top-level configuration in `/etc/crow.conf` (use the override
-file if that is how your installation manages local settings).
+Add or edit the top-level configuration in `/usr/local/crow/crow.conf.override`.
+Restart Crow after changing configuration.
 
-For a network-connected Companion API, select TCP:
+### TCP Companion API
+
+Use TCP when the Companion API is reachable over the network:
 
 ```json
 {
@@ -46,11 +42,13 @@ For a network-connected Companion API, select TCP:
 }
 ```
 
-Use the MeshCore device/Companion IP for `host`, not the Crow node IP. The
-default TCP Companion API port is `4403`; do not use Crow's WebSocket/UI port
-for this setting.
+Use the MeshCore device or Companion API bridge IP for `host`, not the Crow
+node IP. The default Companion TCP port is `4403`; do not use Crow's
+WebSocket/UI port for this setting.
 
-For a MeshCore node physically attached to the Crow host, select serial:
+### USB serial Companion API
+
+Use serial when the MeshCore node is physically attached to the Crow host:
 
 ```json
 {
@@ -67,22 +65,26 @@ For a MeshCore node physically attached to the Crow host, select serial:
 }
 ```
 
-`/dev/ttyUSB0` is also supported, and `meshcore_usb_api` is accepted as an
-alias for `meshcore_serial_api`. TCP is preferred when TCP and serial are both
-enabled without an explicit selector.
+`/dev/ttyUSB0` is also supported. `meshcore_usb_api` is accepted as an alias
+for `meshcore_serial_api`.
 
-Restart Crow after changing configuration:
+TCP is preferred when TCP and serial are both enabled without an explicit
+selector. Set `meshcore.backend` to `serial` to force USB.
 
-```sh
-/etc/init.d/crow restart
-nc -zv 192.168.4.1 4403
-logread | grep -E 'meshcore_backend|meshcore_tcp_api|meshcore_serial_api'
+### Backend selector values
+
+Accepted explicit selectors are:
+
+```text
+TCP:   api, tcp, tcp-api, companion-api
+USB:   serial, serial-api, usb, usb-api
+UDP:   udp
 ```
 
-Expected startup output includes `selected tcp backend` or `selected serial
-backend`, followed by a successful Companion handshake.
+A channel entry by itself does not enable a MeshCore backend; one of the
+transport configurations above is also required.
 
-### Public channel and custom channels
+## Public channel and custom channels
 
 The built-in MeshCore public channel is:
 
@@ -90,10 +92,9 @@ The built-in MeshCore public channel is:
 MeshCore izOH6cXN6mrJ5e26oRXNcg==
 ```
 
-It uses MeshCore channel slot `0` and is created automatically by Crow. To
-use a custom MeshCore channel, configure the same name/key in Crow. Enable
-`channel_discovery` to inspect slots `0` through `7`; discovery is runtime-only
-and does not persist channel secrets or create arbitrary Crow channels.
+It uses MeshCore channel slot `0` and is created automatically by Crow. To use
+a custom MeshCore channel, configure the same name/key in Crow and MeshCore.
+Enable `channel_discovery` to inspect slots on the radio.
 
 If a custom slot cannot be resolved from discovery, provide an optional map:
 
@@ -109,242 +110,152 @@ If a custom slot cannot be resolved from discovery, provide an optional map:
 }
 ```
 
-### Verify receive and send
+For USB serial, use the same channel mapping under `meshcore_serial_api`.
+
+## Transmit and receive
+
+The TCP and USB serial paths share the same Companion TX/RX implementation.
+
+Crow receives:
+
+- direct messages delivered to the connected MeshCore node;
+- public and custom channel messages from mapped MeshCore slots;
+- queued messages drained after `0x83` message-waiting notifications.
+
+Crow sends:
+
+- channel text with Companion command `0x03`;
+- direct text with Companion command `0x02`, when the recipient public-key
+  prefix is known.
+
+Direct replies require Crow to learn the target MeshCore public-key prefix from
+a prior inbound direct message. If the prefix is not known, Crow fails the
+direct send safely instead of sending a blind or malformed frame.
+
+Useful status counters include:
+
+```text
+pending_rx
+message_waiting
+sync_requests
+no_more_messages
+sends_ok
+sends_failed
+channel_sends_ok
+channel_sends_failed
+direct_sends_ok
+direct_sends_failed
+```
+
+## Verify setup
+
+Restart Crow:
+
+```sh
+/etc/init.d/crow restart
+```
+
+For TCP, confirm the MeshCore endpoint is reachable:
+
+```sh
+nc -zv 192.168.4.1 4403
+```
+
+Check startup logs:
+
+```sh
+logread | grep -E 'meshcore_backend|meshcore_tcp_api|meshcore_serial_api'
+```
+
+Expected startup output includes `selected tcp backend` or `selected serial
+backend`, followed by a successful Companion handshake.
 
 Send a unique message from another MeshCore node on the public channel. The
-message should appear in Crow. Backend status should show increasing
-`message_waiting`, `sync_requests`, and `frames_decoded`, followed by
-`no_more_messages`; `pending_rx` should remain bounded.
+message should appear in Crow. Then send a message from Crow on the public
+channel and verify that a second MeshCore node receives it.
 
-Send a message from Crow on the public channel and verify a second MeshCore
-node receives it. Crow uses Companion command `0x03` for channel text and `0x02`
-for direct text when the recipient public-key prefix is known. The status
-counters `sends_ok`, `channel_sends_ok`, and `direct_sends_ok` help distinguish
-Crow writing a frame from confirmed radio delivery; radio-side delivery still
-requires a second node or device log.
-
-Direct replies require Crow to know the target MeshCore public-key prefix. Crow
-learns that prefix from a prior inbound direct message. If it is not known,
-Crow fails the direct send safely instead of sending a blind or malformed
-frame.
-
-For developer-level protocol tests, see the repository
-`docs/MESHCORE_COMPANION_TCP_BACKEND.md` and run:
+For developer-level protocol tests, see the main repository docs and run:
 
 ```sh
 node tests/run_meshcore_tcp_api_tests.js
 ```
 
-The legacy MeshCore2Net/UDP instructions below remain available for older
-deployments. Current Companion TCP and USB serial setup is covered above.
+## Channel discovery
 
-## Firmware
+When `channel_discovery` is enabled, Crow queries MeshCore channel slots with
+`CMD_GET_CHANNEL` (`0x1F`) after startup and on the refresh timer.
 
-Building an AREDN to MeshCore hardware bridge is, unfortunately, more involved than the Meshtastic bridge. By default, MeshCore does not provide any form of ethernet access. However, the official firmware (see https://github.com/meshcore-dev/MeshCore) does provide an option to receive and send packets via the serial port on a MeshCore node. This is what we will use to bridge to AREDN. (We are aware of [pyMC_core](https://github.com/rightup/pyMC_core) as another alternative, but we want to use the official MeshCore firmware.)
+Discovery is runtime-only. It helps Crow resolve MeshCore slots and inspect the
+radio's channel state, but it does not persist channel secrets or overwrite
+operator-managed configuration.
 
-## Hardware
+Once a channel is available, join it with:
 
-These instructions use the WisBlock system; specifically the WisBlock Base (RAK19007) and the WisBlock Core (RAK4631) contains a pre-soldered RAK4630 (we specifically purchased this https://store.rokland.com/products/rak-wireless-wisblock-meshtastic-starter-kit which is sold for Meshtastic, but works fine for our purposes). This devices has a serial port available and is power and programmed over USB. We also use a Raspberry Pi to support bother remote programming and configuration support (via USB) of the MeshCore devices, as well as connecting to the serial port to send and receive MeshCore packets.
+```text
+/join #TacNet key=your-passphrase
+```
+
+See [Commands](Commands) for command details and [Configuring Channels](Configuring-Channels)
+for channel setup.
+
+## Legacy MeshCore2Net setup
+
+The older MeshCore2Net/UDP path remains available for deployments that already
+use it. New installs should prefer the Companion TCP or USB serial backend
+above.
+
+### Firmware
+
+Building an AREDN to MeshCore hardware bridge is more involved than the
+Meshtastic bridge. By default, MeshCore does not provide Ethernet access, but
+the official firmware can send and receive packets through the serial port on a
+MeshCore node. See https://github.com/meshcore-dev/MeshCore.
+
+### Hardware
+
+These instructions use the WisBlock system: the WisBlock Base (RAK19007) and
+the WisBlock Core (RAK4631). This device has a serial port available and is
+powered and programmed over USB. A Raspberry Pi can support remote programming
+and configuration over USB, plus serial packet forwarding.
 
 ![MeshCoreBridge](https://github.com/user-attachments/assets/2c7bf923-471e-4d0b-9572-c0f63094652d)
 
-The picture above shows the Raspberry Pi (hidden under a PoE HAT) connected to the WisBlock boards via a USB cable and 3-wire ribbon serial cable. The PoE HAT allows powering and communicating with the board over a single ethernet cable.
+The picture above shows the Raspberry Pi connected to the WisBlock boards via a
+USB cable and 3-wire ribbon serial cable. The PoE HAT allows powering and
+communicating with the board over a single Ethernet cable.
 
-### Install MeshCore firmware
+### MeshCore configuration
 
-... TODO ...
+The MeshCore node must be configured first. The Python tools are available at
+https://github.com/meshcore-dev/meshcore-cli.
 
-### MeshCore Configuration
+After configuration, retrieve the node's public key:
 
-The MeshCore node must be configure. We use the Python tools to do this; see https://github.com/meshcore-dev/meshcore-cli. We will not go into detail on how to configure a MeshCore node; there are plenty of better places to learn about that.
-
-After configuration we need to retrieve the node's public key which we will need later. You can do this with the following command:
-```
+```sh
 meshcli -s /dev/ttyACM0 -r get public.key
 ```
 
-## Bridging Software
+### MeshCore2Net
 
-To copy MeshCore packets between the MeshCore node and the local network, the Raspberry Pi must run a Bridge application. The current version is available here https://github.com/kn6plv/MeshCore2Net and is written in JavaScript to run on NodeJS.
+To copy MeshCore packets between the MeshCore node and the local network, the
+Raspberry Pi must run bridge software. The historical bridge is
+https://github.com/kn6plv/MeshCore2Net.
 
-## Installation
+Install NodeJS using the official instructions at
+https://github.com/nvm-sh/nvm#installing-and-updating, then install the bridge:
 
-### Install NodeJS
-
-The are various ways you might install NodeJS on the Raspberry Pi, but we want to use the official instruction here - https://github.com/nvm-sh/nvm#installing-and-updating
-
-Please run these as root so NodeJS is installed in the correct location for the bridge service to find it.
-
-### Install MeshCore2Net
-
-Before installing and running the bridge make sure you have successfully install NodeJS following the instructions above. You will also need to have installed `git`.
-
-Now, to install and run the bridge, follow these steps:
-
-```
+```sh
 cd /root
 git clone https://github.com/kn6plv/MeshCore2Net.git
 cd MeshCore2Net
 ./install.sh
 ```
 
-Assuming everything goes well, the bridge will now be running, and will run as a service even after a reboot.
+Assuming everything goes well, the bridge will run as a service after reboot.
 
-## Crow Configuration
+## References
 
-To enable the MeshCore bridge, add the configuration shown in [Configuration — MeshCore Bridge](Configuration#meshcore-bridge).
-
-As a quick reference, you'll add the `"meshcore": {}` key to enable the bridge.
-
-Crow will then receive MeshCore traffic from the MeshCore device connected to the node's LAN network and forward traffic to the same MeshCore device when necessary.
-
----
-
-## MeshCore Companion API Backends
-
-Crow includes a `meshcore_tcp_api` backend that connects directly to a MeshCore
-device's binary Companion API. It supports complete direct and channel TX/RX,
-bounded message-queue draining, reconnects, and optional channel discovery.
-The same implementation is used by the USB serial backend.
-
-### Transport choices
-
-For a network-connected Companion API, select TCP:
-
-```json
-{
-  "meshcore": { "backend": "tcp" },
-  "meshcore_tcp_api": {
-    "enabled": true,
-    "host": "10.245.94.47",
-    "port": 4403,
-    "channel_discovery": true
-  }
-}
-```
-
-For a MeshCore node physically attached to the Crow host's USB port, select
-serial:
-
-```json
-{
-  "meshcore": { "backend": "serial" },
-  "meshcore_serial_api": {
-    "enabled": true,
-    "device": "/dev/ttyACM0",
-    "baud": 115200,
-    "app_start_profile": "crow_zeros",
-    "channel_discovery": true
-  }
-}
-```
-
-`/dev/ttyUSB0` is also supported, and `meshcore_usb_api` is an accepted alias
-for `meshcore_serial_api`. USB is binary Companion framing, not a line-oriented
-CLI; Crow does not shell out to `meshcore-cli`.
-
-The transport selector accepts `tcp`, `api`, `tcp-api`, and `companion-api` for
-TCP; `serial`, `serial-api`, `usb`, and `usb-api` for USB; and `udp` for the
-legacy UDP backend. A channel entry alone does not enable a backend. If TCP
-and serial are both configured without an explicit selector, TCP wins.
-
-Restart Crow after changing the configuration:
-
-```sh
-/etc/init.d/crow restart
-logread -f | grep -Ei 'crow|meshcore_backend|meshcore_tcp_api|meshcore_serial_api|meshcore'
-```
-
-### Features
-
-The Companion API backend supports:
-
-- TCP connection and USB serial Companion framing.
-- Direct and channel message receive.
-- Direct transmit with `0x02` when the recipient public-key prefix is known.
-- Channel transmit with `0x03` through the resolved MeshCore channel slot.
-- Bounded queue draining after `0x83` message-waiting notifications.
-- Slot-based channel discovery and refresh.
-- Message routing through Crow's normal router and Strict Gatekeeper checks.
-
-### How It Works
-
-#### Initial Discovery (Startup)
-
-When Crow boots with MeshCore Companion enabled:
-1. Connects to the MeshCore device by TCP port `4403` or USB serial
-2. Sends CMD_GET_CHANNEL (0x1F) query for each slot 0-7
-3. Receives PACKET_CHANNEL_INFO (0x12) responses
-4. Parses channel name, secret key, and configuration status
-5. Auto-creates Crow channels for each active group
-6. Logs discovery results
-
-**Example:** Radio has "TacNet" and "Emergency" in slots 0-1
-```
-→ /cmd discover
-✓ MeshCore Groups (auto-discovered):
-  • TacNet (slot 0, 16-byte key)
-  • Emergency (slot 1, 16-byte key)
-```
-
-#### Periodic Sync (Every 5 Minutes)
-
-Crow re-queries the radio to detect changes:
-1. Compares current discovery against previous state
-2. **NEW:** Alerts if user added a channel to the radio
-3. **DELETED:** Marks channel as deprecated if removed from radio
-4. **RENAMED:** Updates channel name in Crow
-5. **KEY ROTATION:** Alerts user if channel's secret key changed
-
-**Example:** User programs "TacNet2" in slot 2 on the radio
-```
-Crow detects:
-  ✓ NEW group: TacNet2 (slot 2)
-  ✓ Auto-creates channel in Crow
-  ✓ Logs: "NEW group detected: slot 2, name=TacNet2"
-```
-
-### Configuration
-
-Enable discovery in the transport configuration:
-
-```javascript
-"meshcore_tcp_api": {
-  "enabled": true,
-  "host": "127.0.0.1",
-  "port": 4403,
-  "channel_discovery": true,
-  "channel_refresh_seconds": 300
-}
-```
-
-For full configuration details, see [Configuration — MeshCore Bridge](Configuration#meshcore-bridge).
-
-### Joining Auto-Discovered Channels
-
-Once a channel is auto-discovered, join it with:
-
-```
-/join #TacNet key=your-passphrase
-```
-
-Crow will:
-1. Derive the channel's symmetric key from your passphrase (SHA-256)
-2. Join the channel
-3. Display a channel namekey for reference
-
-See [Commands.md](Commands) for details.
-
-### Security & Compliance
-
-- **FCC Part 97:** Group messages tagged with weak-identity format
-- **Callsign Enforcement:** Two-layer gatekeeper (global + per-channel)
-- **Key Derivation:** SHA-256 from passphrase (one-shot, not stored)
-- **Wildcard ACLs:** Support patterns like `K*`, `*DZB`, exact matches
-
-### References
-
-- [Commands.md](Commands) — `/cmd discover`, `/cmd info`, `/join`
-- [Configuration.md](Configuration) — MeshCore TCP and USB configuration
-- [Strict-Gatekeeper.md](Strict-Gatekeeper) — Per-channel ACL patterns
-- [Configuring-Channels.md](Configuring-Channels) — Channel management
+- [Configuration](Configuration) - MeshCore bridge configuration.
+- [Configuring Channels](Configuring-Channels) - channel setup and backend selection.
+- [Commands](Commands) - `/cmd discover`, `/cmd info`, and `/join`.
+- [Strict Gatekeeper](Strict-Gatekeeper) - callsign and access-control behavior.

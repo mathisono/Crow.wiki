@@ -485,7 +485,8 @@ See [Strict Gatekeeper — Per-Channel Access Control](Strict-Gatekeeper#per-cha
 
 ## MeshCore Discovery
 
-When running a MeshCore TCP API backend, Crow can auto-discover group channels programmed into the radio’s 8 memory slots. Enable periodic discovery sync:
+When running a MeshCore Companion API backend, Crow can auto-discover group
+channels programmed into the radio's slots. Enable periodic discovery sync:
 
 ```json
 {
@@ -498,6 +499,8 @@ When running a MeshCore TCP API backend, Crow can auto-discover group channels p
   }
 }
 ```
+
+For USB serial, use the same discovery fields under `meshcore_serial_api`.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
