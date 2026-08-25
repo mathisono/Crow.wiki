@@ -125,12 +125,9 @@ Crow receives:
 Crow sends:
 
 - channel text with Companion command `0x03`;
-- direct text with Companion command `0x02`, when the recipient public-key
-  prefix is known.
-
-Direct replies require Crow to learn the target MeshCore public-key prefix from
-a prior inbound direct message. If the prefix is not known, Crow fails the
-direct send safely instead of sending a blind or malformed frame.
+- no direct (one-to-one) text yet.  Crow receives direct messages, but rejects
+  outbound direct messages until it can safely synchronize the radio's
+  contact and path tables.
 
 Useful status counters include:
 
@@ -139,12 +136,10 @@ pending_rx
 message_waiting
 sync_requests
 no_more_messages
-sends_ok
-sends_failed
-channel_sends_ok
-channel_sends_failed
-direct_sends_ok
-direct_sends_failed
+outbound_group_sent
+outbound_group_rejected
+outbound_confirmed
+radio_errors
 ```
 
 ## Verify setup
@@ -173,6 +168,28 @@ backend`, followed by a successful Companion handshake.
 Send a unique message from another MeshCore node on the public channel. The
 message should appear in Crow. Then send a message from Crow on the public
 channel and verify that a second MeshCore node receives it.
+
+## Hardware validation status
+
+**Last software deployment:** 2026-08-24 on `KJ6DZB-WSB-hub5` (AREDN 4.26.1.0).
+
+- Source: `hub5-usb-companion-serial` branch, commit `62e29b4`.
+- Crow package `0.0.2-r20383931` installed successfully; its SHA-256 is
+  `51765e6efafe32957c167311acd8e1943a07a202c520de323d9214db45799588`.
+- The deployed source was compiled by Hub5's own
+  `ucode-2026.01.16~85922056-r1` interpreter, and the Crow service is running.
+- Host-side protocol tests passed: serial framing/queue/send tests (53), TCP
+  Companion tests (35), backend-selection checks, and router/gatekeeper
+  matrix checks.
+- At deployment time Hub5 had no `/dev/ttyACM*` or `/dev/ttyUSB*` device.
+  Consequently, the USB Companion handshake, radio channel-slot discovery,
+  receive, group transmit, and over-air delivery are **not yet hardware
+  validated**.
+
+When the USB Companion Radio is attached, configure the exact matching group
+channel and let discovery resolve its slot before enabling the serial backend.
+Then perform the receive, group-send, and second-receiver checks above. Do not
+claim a GPS or direct-message test from this deployment: neither was run.
 
 For developer-level protocol tests, see the main repository docs and run:
 

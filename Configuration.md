@@ -154,9 +154,10 @@ Use this when the MeshCore node is physically attached to the Crow host:
 The USB path uses the binary Companion protocol directly. It is not a line-oriented CLI and Crow does not shell out to `meshcore-cli`.
 
 Both Companion transports support receive and transmit. Crow sends channel text
-with Companion command `0x03` after resolving the MeshCore channel slot. Crow
-sends direct text with `0x02` only after it has learned the recipient's
-MeshCore public-key prefix from an inbound direct message.
+with Companion command `0x03` after resolving the MeshCore channel slot.
+Outbound direct text is deliberately not enabled yet because Crow does not
+mirror the radio's contact and path tables; direct messages can still be
+received by the connected radio.
 
 Useful optional settings for both paths:
 

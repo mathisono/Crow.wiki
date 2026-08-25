@@ -273,10 +273,12 @@ For field testing, the clearer and safer pattern is still to set `meshtastic.ena
 
 ## MeshCore Companion API Backend
 
-Crow's MeshCore backend supports complete Companion-protocol TX and RX for both
-network TCP and local USB serial transports. The implementation is shared, so
-direct messages, public/channel messages, queue draining, reconnects, and
-channel discovery use the same framing and routing logic on both transports.
+Crow's MeshCore backend supports Companion-protocol group-channel TX and
+receive over both network TCP and local USB serial transports. The
+implementation is shared, so direct-message receive, public/channel messages,
+queue draining, reconnects, and channel discovery use the same framing and
+routing logic on both transports. Outbound direct messages are intentionally
+rejected until Crow can synchronize the radio's contact and path tables.
 
 ### TCP
 
@@ -323,10 +325,8 @@ not a line-oriented CLI and Crow does not invoke `meshcore-cli`.
 The TCP and USB serial paths use the same transmit code:
 
 - channel messages use Companion command `0x03` and the resolved MeshCore slot;
-- direct messages use Companion command `0x02`;
-- direct replies require a learned MeshCore public-key prefix from a previous
-  inbound direct message;
-- if Crow does not know the direct recipient prefix, it fails the send safely.
+- direct messages are receive-only for now; Crow rejects outbound direct
+  messages rather than guessing a recipient or path.
 
 For channel transmit, Crow resolves the slot from the message metadata,
 runtime channel discovery, explicit `channel_slots`/`channel_map` config, or

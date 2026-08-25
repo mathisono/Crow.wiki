@@ -6,6 +6,20 @@ Chronological record of code and documentation changes to the Crow project. New 
 
 ## 2026-08-24
 
+### Hub5: MeshCore USB Companion software deployment
+
+- Installed Crow `0.0.2-r20383931` on `KJ6DZB-WSB-hub5` (AREDN 4.26.1.0).
+- Deployment source: `hub5-usb-companion-serial` commit `62e29b4`.
+- Verified the package against Hub5's actual ucode interpreter after fixing
+  the required ucode export-declaration terminators; the Crow service is
+  running.
+- No USB Companion device was enumerated during deployment, so this is a
+  software/runtime validation only. USB handshake, slot discovery, group RX,
+  group TX, and RF delivery remain pending physical hardware validation.
+- Corrected the Companion documentation: outbound group text is implemented;
+  outbound direct text is deliberately not implemented until Crow can safely
+  synchronize MeshCore contact/path state.
+
 ### Crow: complete MeshCore Companion TCP and USB backends
 **Crow commit:** `421aa78`
 
