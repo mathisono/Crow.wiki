@@ -171,25 +171,33 @@ channel and verify that a second MeshCore node receives it.
 
 ## Hardware validation status
 
-**Last software deployment:** 2026-08-24 on `KJ6DZB-WSB-hub5` (AREDN 4.26.1.0).
+**Last hardware validation:** 2026-08-25 on `KJ6DZB-WSB-hub5` (AREDN 4.26.7.0).
 
-- Source: `hub5-usb-companion-serial` branch, commit `62e29b4`.
-- Crow package `0.0.2-r20383931` installed successfully; its SHA-256 is
-  `51765e6efafe32957c167311acd8e1943a07a202c520de323d9214db45799588`.
-- The deployed source was compiled by Hub5's own
-  `ucode-2026.01.16~85922056-r1` interpreter, and the Crow service is running.
-- Host-side protocol tests passed: serial framing/queue/send tests (53), TCP
-  Companion tests (35), backend-selection checks, and router/gatekeeper
-  matrix checks.
-- At deployment time Hub5 had no `/dev/ttyACM*` or `/dev/ttyUSB*` device.
-  Consequently, the USB Companion handshake, radio channel-slot discovery,
-  receive, group transmit, and over-air delivery are **not yet hardware
-  validated**.
+- Source: `main`, commit [`4eea321`](https://github.com/mathisono/Crow/commit/4eea321).
+- The attached RAK USB Companion radio enumerates as a RAKwireless WisCore
+  RAK4631 (`239a:8029`) at `/dev/ttyACM0`.
+- Hub5 required the matching USB host/CDC drivers (`kmod-usb2`,
+  `kmod-usb-acm`, `kmod-usb-dwc3`, `kmod-usb-dwc3-qcom`, and `kmod-usb3`).
+- AREDN's minimal image omits `stty`, so Crow's packaged static `crow-rawtty`
+  helper applies persistent 115200/raw termios settings. This was verified
+  independently before Crow was restarted.
+- Crow selects the direct serial backend, opens `/dev/ttyACM0`, sends
+  `CMD_APP_START`, and receives `RESP_SELF_INFO` from the radio, identified as
+  `KJ6DZB-Crow`.
+- `CMD_GET_CHANNEL` discovery was verified on slots 0–7. The radio currently
+  reports only the `Public` group in slot 0; no matching configured Crow group
+  channel was found or imported automatically.
+- Host-side protocol tests passed: serial Companion tests (57), TCP Companion
+  tests (51), backend-selection checks, and router/gatekeeper matrix checks.
+- The final `main` integration was redeployed to Hub5 and repeated the USB
+  Companion handshake successfully before publication.
 
-When the USB Companion Radio is attached, configure the exact matching group
-channel and let discovery resolve its slot before enabling the serial backend.
-Then perform the receive, group-send, and second-receiver checks above. Do not
-claim a GPS or direct-message test from this deployment: neither was run.
+Group receive, group transmit, and over-air delivery are **still pending**.
+Before enabling transmit, explicitly configure the same group name/key in both
+Crow and the radio, then bind Crow's `tx_channel_index` to the discovered
+radio slot. Crow deliberately does not persist a key discovered from the radio
+or select a transmit channel automatically. Direct messages and GPS were not
+tested in this validation.
 
 For developer-level protocol tests, see the main repository docs and run:
 
