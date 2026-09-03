@@ -127,6 +127,27 @@ MeshCore: 2 discovered groups
 
 Show details for a specific channel: key size, backend, telemetry status, and MeshCore slot index (if applicable).
 
+## MeshCore Administrative Commands
+
+These commands make explicit changes through the selected MeshCore Companion
+backend. Ordinary channel discovery never provisions a private radio channel
+or room server.
+
+### `/cmd meshcore room add <name> <public-key-base64> [password]`
+
+Register a MeshCore room server. If the password is omitted, Crow uses the
+documented default guest password.
+
+### `/cmd meshcore room login <name-or-id>`
+
+Send a login request to a previously registered room server.
+
+### `/cmd meshcore private <slot 1-7> <name> <16-byte-key-base64>`
+
+Provision a private radio channel. Configure each participating radio with the
+same slot, name, and key. Crow maps the channel only after the device
+acknowledges the operation.
+
 ---
 
 ## Group Commands
@@ -192,6 +213,13 @@ These commands manage where Crow stores messages, images, and Winlink forms. See
 ### `/storage status`
 
 Show current storage state: mode (internal/usb/degraded), root directory, image directory, mountpoint, and USB port availability.
+
+### `/storage assimilate`
+
+Discover and activate an existing USB data drive without formatting or
+partitioning it. Crow loads USB-storage support when necessary, accepts a
+single recognizable existing filesystem, records its UUID/actual label for
+hotplug recovery, and refuses blank, ambiguous, or unrecognized media.
 
 ### `/storage usb scan`
 

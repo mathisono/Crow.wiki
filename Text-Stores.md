@@ -8,7 +8,7 @@ We suggest adding text stores on nodes with plenty of flash or other persistent 
 
 # Configuring a Text Store
 
-To add a text store you will need to edit the Crow configuration by hand (see [Advanced Configuration](Advanced-Configuration]) for details on how to do this) and add the following:
+To add a text store you will need to edit the Crow configuration by hand (see [Advanced Configuration](Advanced-Configuration) for details on how to do this) and add the following:
 ```
 "textstore": {
   "stores": [

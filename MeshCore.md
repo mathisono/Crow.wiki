@@ -21,7 +21,7 @@ APRS/AX.25 support and should not be used for MeshCore Companion traffic.
 
 ## Configure Crow
 
-Add or edit the top-level configuration in `/usr/local/crow/crow.conf.override`.
+Add or edit the top-level configuration in `/etc/crow.conf.override`.
 Restart Crow after changing configuration.
 
 ### TCP Companion API
@@ -57,10 +57,12 @@ Use serial when the MeshCore node is physically attached to the Crow host:
     "enabled": true,
     "device": "/dev/ttyACM0",
     "baud": 115200,
-    "app_start_profile": "crow_zeros",
+    "app_start_profile": "meshcore_cli",
     "max_pending_rx": 4,
-    "channel_discovery": true,
-    "channel_refresh_seconds": 600
+    "channel_discovery": false,
+    "channel_slots": {
+      "0": "MeshCore izOH6cXN6mrJ5e26oRXNcg=="
+    }
   }
 }
 ```
@@ -94,7 +96,8 @@ MeshCore izOH6cXN6mrJ5e26oRXNcg==
 
 It uses MeshCore channel slot `0` and is created automatically by Crow. To use
 a custom MeshCore channel, configure the same name/key in Crow and MeshCore.
-Enable `channel_discovery` to inspect slots on the radio.
+TCP can use `channel_discovery` to inspect slots on the radio. USB serial uses
+explicit slot mapping.
 
 If a custom slot cannot be resolved from discovery, provide an optional map:
 
@@ -104,17 +107,20 @@ If a custom slot cannot be resolved from discovery, provide an optional map:
     "enabled": true,
     "host": "192.168.4.1",
     "channel_slots": {
-      "MeshTalk AQ==": 2
+      "2": "MeshTalk AQ=="
     }
   }
 }
 ```
 
-For USB serial, use the same channel mapping under `meshcore_serial_api`.
+The map is slot number to exact Crow channel `namekey`. For USB serial, place
+the same mapping under `meshcore_serial_api`. Serial uses explicit mapping and
+does not load the optional TCP discovery scanner.
 
 ## Transmit and receive
 
-The TCP and USB serial paths share the same Companion TX/RX implementation.
+The TCP and USB serial paths share the same framed Companion parser and group
+TX/RX implementation.
 
 Crow receives:
 
@@ -125,9 +131,13 @@ Crow receives:
 Crow sends:
 
 - channel text with Companion command `0x03`;
-- no direct (one-to-one) text yet.  Crow receives direct messages, but rejects
-  outbound direct messages until it can safely synchronize the radio's
-  contact and path tables.
+- direct text with Companion command `0x02` on TCP, when the recipient
+  public-key prefix is known.
+
+TCP direct replies require Crow to learn the target MeshCore public-key prefix
+from a prior inbound direct message. If the prefix is not known, Crow fails the
+direct send safely. Native USB serial direct send is intentionally disabled;
+group text remains bidirectional.
 
 Useful status counters include:
 
@@ -136,6 +146,10 @@ pending_rx
 message_waiting
 sync_requests
 no_more_messages
+channel_sends_ok
+channel_sends_failed
+direct_sends_ok
+direct_sends_failed
 outbound_group_sent
 outbound_group_rejected
 outbound_confirmed
@@ -171,7 +185,14 @@ channel and verify that a second MeshCore node receives it.
 
 ## Hardware validation status
 
-**Last hardware validation:** 2026-08-25 on `KJ6DZB-WSB-hub5` (AREDN 4.26.7.0).
+The `v0.0.2-r21140793` APK was upgraded live on Hub5 and BB5MC on 2026-09-02.
+Both nodes preserved their configuration checksums and recovered Crow, the
+watchdog, HTTP UI, and APRS/Xastir connections. Their Companion endpoints
+connected and then closed without returning frames, so that deployment is not
+a current-release handshake or RF-delivery proof.
+
+The last successful USB protocol handshake was the following historical test
+on 2026-08-25 on `KJ6DZB-WSB-hub5` (AREDN 4.26.7.0):
 
 - Source: `main`, commit [`4eea321`](https://github.com/mathisono/Crow/commit/4eea321).
 - The attached RAK USB Companion radio enumerates as a RAKwireless WisCore
@@ -184,13 +205,14 @@ channel and verify that a second MeshCore node receives it.
 - Crow selects the direct serial backend, opens `/dev/ttyACM0`, sends
   `CMD_APP_START`, and receives `RESP_SELF_INFO` from the radio, identified as
   `KJ6DZB-Crow`.
-- `CMD_GET_CHANNEL` discovery was verified on slots 0–7. The radio currently
+- At that commit, `CMD_GET_CHANNEL` discovery was verified on slots 0–7. The radio
   reports only the `Public` group in slot 0; no matching configured Crow group
   channel was found or imported automatically.
 - Host-side protocol tests passed: serial Companion tests (57), TCP Companion
   tests (51), backend-selection checks, and router/gatekeeper matrix checks.
-- The final `main` integration was redeployed to Hub5 and repeated the USB
-  Companion handshake successfully before publication.
+- That `main` integration repeated the USB Companion handshake successfully
+  before its publication. Current serial releases instead use explicit slot
+  mappings and do not load the TCP discovery scanner.
 
 Group receive, group transmit, and over-air delivery are **still pending**.
 Before enabling transmit, explicitly configure the same group name/key in both
@@ -207,12 +229,13 @@ node tests/run_meshcore_tcp_api_tests.js
 
 ## Channel discovery
 
-When `channel_discovery` is enabled, Crow queries MeshCore channel slots with
+When TCP `channel_discovery` is enabled, Crow queries MeshCore channel slots with
 `CMD_GET_CHANNEL` (`0x1F`) after startup and on the refresh timer.
 
 Discovery is runtime-only. It helps Crow resolve MeshCore slots and inspect the
 radio's channel state, but it does not persist channel secrets or overwrite
-operator-managed configuration.
+operator-managed configuration. USB serial uses the explicit slot mapping
+described above instead.
 
 Once a channel is available, join it with:
 

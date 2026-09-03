@@ -12,7 +12,7 @@ Before using USB storage commands, the node needs USB kernel modules installed. 
 
 ```bash
 ssh -p 2222 root@<node-ip>
-sh /usr/local/raven/platforms/aredn/usb-setup.sh
+sh /usr/local/crow/platforms/aredn/usb-setup.sh
 ```
 
 ### Setup options
@@ -51,6 +51,17 @@ Mountpoint: /mnt/crow
 ```
 
 If USB was configured but the drive is missing, status will show `degraded` with a reason explaining why, and note that the service is running from internal node storage.
+
+### `/storage assimilate`
+
+Adopt an existing USB data drive without formatting or partitioning it. Crow
+installs or loads USB mass-storage support if necessary, detects a recognizable
+existing filesystem, mounts it, migrates Crow data, and persists the drive's
+UUID and actual label for later hotplug recovery.
+
+Assimilation is deliberately conservative: blank media, multiple ambiguous
+candidates, and unrecognized filesystems are refused. Use the explicit
+`usb-setup.sh format` mode only when you intend to erase and initialize a drive.
 
 ### `/storage usb scan`
 

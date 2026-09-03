@@ -274,11 +274,11 @@ For field testing, the clearer and safer pattern is still to set `meshtastic.ena
 ## MeshCore Companion API Backend
 
 Crow's MeshCore backend supports Companion-protocol group-channel TX and
-receive over both network TCP and local USB serial transports. The
-implementation is shared, so direct-message receive, public/channel messages,
-queue draining, reconnects, and channel discovery use the same framing and
-routing logic on both transports. Outbound direct messages are intentionally
-rejected until Crow can synchronize the radio's contact and path tables.
+receive over both network TCP and local USB serial transports. The transports
+share framed message parsing, bounded queue draining, and routing policy, but
+only TCP loads the optional channel-discovery scanner. TCP can send a direct
+reply after learning the recipient's public-key prefix from an inbound direct
+message; USB serial direct send remains disabled.
 
 ### TCP
 
@@ -310,8 +310,11 @@ Use serial when the MeshCore node is physically connected to the Crow host:
     "enabled": true,
     "device": "/dev/ttyACM0",
     "baud": 115200,
-    "app_start_profile": "crow_zeros",
-    "channel_discovery": true
+    "app_start_profile": "meshcore_cli",
+    "channel_discovery": false,
+    "channel_slots": {
+      "0": "MeshCore izOH6cXN6mrJ5e26oRXNcg=="
+    }
   }
 }
 ```
@@ -322,15 +325,20 @@ not a line-oriented CLI and Crow does not invoke `meshcore-cli`.
 
 ### Transmit behavior
 
-The TCP and USB serial paths use the same transmit code:
+The TCP and USB serial paths share group-message framing:
 
-- channel messages use Companion command `0x03` and the resolved MeshCore slot;
-- direct messages are receive-only for now; Crow rejects outbound direct
-  messages rather than guessing a recipient or path.
+- channel messages use Companion command `0x03` and an authorized MeshCore slot;
+- TCP direct replies use command `0x02` only after Crow learns the recipient's
+  public-key prefix from an inbound direct message;
+- USB serial rejects outbound direct messages rather than guessing a contact
+  or route from radio-owned tables.
 
-For channel transmit, Crow resolves the slot from the message metadata,
-runtime channel discovery, explicit `channel_slots`/`channel_map` config, or
-the public MeshCore channel slot `0`.
+For TCP channel transmit, the radio's discovery response must verify the exact
+slot, channel name, and key against Crow's local channel configuration. An
+explicit map does not bypass that check. USB serial does not discover or retain
+radio channel secrets; configure the exact slot-to-`namekey` mapping with
+`meshcore_serial_api.channel_slots` or `channels[].meshcore_slot`. The standard
+MeshCore public channel uses slot `0`.
 
 ### Backend selection
 

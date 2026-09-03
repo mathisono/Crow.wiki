@@ -4,6 +4,38 @@ Chronological record of code and documentation changes to the Crow project. New 
 
 ---
 
+## 2026-09-02
+
+### Crow v0.0.2-r21140793 released
+
+**Crow commit:** [`3374f51`](https://github.com/mathisono/Crow/commit/3374f51)
+
+**Release:** [v0.0.2-r21140793](https://github.com/mathisono/Crow/releases/tag/v0.0.2-r21140793)
+
+- Preserved the complete pending worktree in Git history, including ten older
+  generated packages and seven historical soak artifacts.
+- Added lazy backend loading, watchdog/heartbeat recovery, bounded APRS retry
+  deduplication, clearer backend labels, and hardened MeshCore Companion
+  parsing and authorization.
+- Added MeshCore room-server login and explicit private-channel provisioning.
+- Added non-destructive `/storage assimilate`, UUID/label hotplug persistence,
+  and bounded degraded-mode image storage.
+- Preserved live Crow configuration across APK and IPK upgrades.
+- Passed 268 Node checks, 240 target ucode checks, reproducible package builds,
+  and live APK upgrades on Hub5 and BB5MC with configuration checksums
+  unchanged. Both nodes recovered Crow, watchdog, HTTP UI, and APRS/Xastir.
+- Companion peers that connect and close without frames remain a documented
+  hardware/RF validation limit; the retained soak history includes failure
+  evidence as well as successful short runs.
+
+### Wiki: align operator documentation with the release
+
+- Corrected the release and repository links, configuration precedence,
+  package-upgrade behavior, MeshCore TCP-versus-serial slot handling, direct
+  send limits, administrative commands, and USB assimilation workflow.
+- Rebuilt the Home and sidebar indexes from the pages actually present in the
+  wiki repository.
+
 ## 2026-08-24
 
 ### Hub5: MeshCore USB Companion software deployment

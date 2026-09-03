@@ -4,7 +4,7 @@ As flash has a limited lifetimes - NOR is typically good for 100,000+ updates an
 
 # Messages stored in RAM
 
-Despite the above, there is an option to store messages in RAM. To do this you will need to edit the Crow configuration by hand (see [Advanced Configuration](https://github.com/kn6plv/Crow/wiki/Memory-Use/Advanced-Configuration%5D) for details on how to do this) and add the following:
+Despite the above, there is an option to store messages in RAM. To do this you will need to edit the Crow configuration by hand (see [Advanced Configuration](Advanced-Configuration) for details on how to do this) and add the following:
 ```
 "messages": {
   "ram": true

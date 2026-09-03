@@ -1,58 +1,46 @@
 # Crow Wiki
 
-Welcome to the Crow project wiki.
+Crow is mesh messaging software for AREDN nodes, with MeshIP, APRS,
+Meshtastic, and MeshCore integrations.
 
-Crow is the rebranded home for the Raven mesh messaging work. This wiki is the working documentation area for setup notes, feature design, operational guidance, and maintenance checklists.
+The current release is
+[v0.0.2-r21140793](https://github.com/mathisono/Crow/releases/tag/v0.0.2-r21140793).
+It includes APK and IPK packages, SHA256 checksums, upgrade-safe configuration,
+the non-destructive USB assimilation command, and the hardened Companion
+backends described in the [Change Log](Change-Log).
 
-## Page index
+## Start here
 
-| Wiki page | Markdown file | Purpose |
-| --- | --- | --- |
-| [Home](Home) | `Home.md` | Main wiki landing page and index of all wiki Markdown files. |
-| [Change Log](Change-Log) | `Change-Log.md` | Raven-to-Crow feature and documentation change tracking. |
-| [Configuration](Configuration) | `Configuration.md` | Operator configuration how-to for backend selection, Meshtastic API, and MeshCore TCP API setup. |
-| [Configuring Channels](Configuring-Channels) | `Configuring-Channels.md` | Channel setup workflow: bridges/backends first, then Meshtastic, MeshCore, APRS, and joining channels. |
-| [MeshCore](MeshCore) | `MeshCore.md` | MeshCore Companion API TCP, USB serial, channel discovery, and legacy bridge setup. |
-| [Backend Selection and Test Deployment](Backend-Selection-and-Deployment) | `Backend-Selection-and-Deployment.md` | Backend selector behavior, default UDP compatibility, package rebuild, deployment, and validation workflow. |
-| [Command Reference](Command-Reference) | `Command-Reference.md` | User-facing slash commands and APRS chat command forms. |
-| [APRS Bridge](APRS) | `APRS.md` | APRS-IS, KISS TCP, APRS passcode, APRS group messaging, and Part 97-safe channel behavior. |
-| [LoRa Gateway Tags](LoRa-Gateway-Tags) | `LoRa-Gateway-Tags.md` | Outbound LoRa gateway tag format and hard-coded MeshCore/Meshtastic tag scheme. |
-| [Meshtastic API Backend](Meshtastic-API) | `Meshtastic-API.md` | Experimental Meshtastic TCP Port-API backend status, including channel discovery/sync limitations. |
-| [Memory Use](Memory-Use) | `Memory-Use.md` | RAM/internal-flash guidance and using external USB storage as Crow's data layer. |
-| [Strict Gatekeeper](Strict-Gatekeeper) | `Strict-Gatekeeper.md` | Fail-closed bridge filtering, gateway identification, and Part 97 auto-forwarding guidance. |
-| [Winlink](Winlink) | `Winlink.md` | Winlink-style form UI, form inventory, and how to add forms. |
-| [USB Storage](USB-Storage) | `USB-Storage.md` | AREDN USB data storage, degraded-mode behavior, persistent images, and storage quota handling. |
-| Sidebar | `_Sidebar.md` | GitHub wiki navigation sidebar. This is not a normal content page, but it must be kept in sync with this index. |
+- [Installation](Installation)
+- [Getting Started](Getting-Started)
+- [Configuration](Configuration)
+- [Configuring Channels](Configuring-Channels)
+- [Commands](Commands)
 
-## Current Markdown inventory
+## Backends and integrations
 
-These are the `.md` files currently expected in the wiki repository:
+- [APRS](APRS)
+- [MeshCore](MeshCore)
+- [Meshtastic](Meshtastic)
+- [Bridges](Bridges)
+- [Integrations](Integrations)
+- [LoRa Gateway Tags](LoRa-Gateway-Tags)
+- [Strict Gatekeeper](Strict-Gatekeeper)
 
-```text
-APRS.md
-Backend-Selection-and-Deployment.md
-Change-Log.md
-Command-Reference.md
-Configuration.md
-Configuring-Channels.md
-MeshCore.md
-Home.md
-LoRa-Gateway-Tags.md
-Meshtastic-API.md
-Memory-Use.md
-Strict-Gatekeeper.md
-USB-Storage.md
-Winlink.md
-_Sidebar.md
-```
+## Operations and customization
 
-## Maintenance status
+- [Advanced Configuration](Advanced-Configuration)
+- [USB Storage](USB-Storage)
+- [Memory Use](Memory-Use)
+- [Notifications](Notifications)
+- [Supernodes](Supernodes)
+- [Text Stores](Text-Stores)
+- [UI Tweaks](UI-Tweaks)
+- [Winlink](Winlink) *(placeholder)*
+- [Change Log](Change-Log)
 
-All Markdown pages currently present in this wiki are linked from this Home page and from the sidebar.
+## Wiki maintenance
 
-When adding, renaming, or removing a `.md` page, update both:
-
-1. `Home.md` under **Page index** and **Current Markdown inventory**
-2. `_Sidebar.md` under **Pages**
-
-This keeps every wiki page discoverable from the GitHub wiki UI and prevents orphan pages.
+Every content page currently in the wiki is linked from this page and
+[_Sidebar.md](_Sidebar). Keep both indexes in sync when a page is added,
+renamed, or removed.

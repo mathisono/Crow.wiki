@@ -1,42 +1,32 @@
 # Crow Wiki
 
-## Pages
+## Start here
 
 - [Home](Home)
-- [Change Log](Change-Log)
+- [Installation](Installation)
+- [Getting Started](Getting-Started)
 - [Configuration](Configuration)
 - [Configuring Channels](Configuring-Channels)
+- [Commands](Commands)
+
+## Backends
+
+- [APRS](APRS)
 - [MeshCore](MeshCore)
-- [Backend Selection and Test Deployment](Backend-Selection-and-Deployment)
-- [Command Reference](Command-Reference)
-- [APRS Bridge](APRS)
+- [Meshtastic](Meshtastic)
+- [Bridges](Bridges)
+- [Integrations](Integrations)
 - [LoRa Gateway Tags](LoRa-Gateway-Tags)
-- [Meshtastic API Backend](Meshtastic-API)
-- [Memory Use](Memory-Use)
 - [Strict Gatekeeper](Strict-Gatekeeper)
-- [Winlink](Winlink)
+
+## Operations
+
+- [Advanced Configuration](Advanced-Configuration)
 - [USB Storage](USB-Storage)
-
-## Markdown files
-
-- `APRS.md`
-- `Backend-Selection-and-Deployment.md`
-- `Change-Log.md`
-- `Command-Reference.md`
-- `Configuration.md`
-- `Configuring-Channels.md`
-- `MeshCore.md`
-- `Home.md`
-- `LoRa-Gateway-Tags.md`
-- `Meshtastic-API.md`
-- `Memory-Use.md`
-- `Strict-Gatekeeper.md`
-- `USB-Storage.md`
-- `Winlink.md`
-- `_Sidebar.md`
-
-## Maintenance
-
-- Keep every `.md` wiki page linked here.
-- Keep `Home.md` and `_Sidebar.md` in sync.
-- When a wiki page is removed, remove it from both the Home page inventory and this sidebar.
+- [Memory Use](Memory-Use)
+- [Notifications](Notifications)
+- [Supernodes](Supernodes)
+- [Text Stores](Text-Stores)
+- [UI Tweaks](UI-Tweaks)
+- [Winlink](Winlink)
+- [Change Log](Change-Log)

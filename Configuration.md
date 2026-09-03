@@ -1,10 +1,19 @@
 # Crow Configuration Reference
 
-Crow is configured using two files located in `/usr/local/crow`:
-- **`crow.conf`** — Default configuration (overwritten on updates)
-- **`crow.conf.override`** — User overrides (preserved across updates) ⭐ **Edit this file**
+Crow loads the first readable base configuration in this order:
 
-Only modify `crow.conf.override`. If it doesn't exist, create it with minimal content:
+1. `/etc/crow.conf`
+2. `/usr/local/crow/crow.conf`
+3. `/etc/raven.conf` (migration compatibility)
+4. `/usr/local/crow/raven.conf` (migration compatibility)
+
+It then deep-merges the first readable override from the corresponding
+`*.override` search order. Use **`/etc/crow.conf.override`** for operator
+changes. Current Crow packages preserve `/usr/local/crow/crow.conf` during an
+upgrade, but keeping local changes in the override makes the split between the
+packaged base and site settings explicit.
+
+If the override does not exist, create it with minimal content:
 
 ```json
 {
@@ -143,8 +152,11 @@ Use this when the MeshCore node is physically attached to the Crow host:
     "enabled": true,
     "device": "/dev/ttyACM0",
     "baud": 115200,
-    "app_start_profile": "crow_zeros",
-    "channel_discovery": true
+    "app_start_profile": "meshcore_cli",
+    "channel_discovery": false,
+    "channel_slots": {
+      "0": "MeshCore izOH6cXN6mrJ5e26oRXNcg=="
+    }
   }
 }
 ```
@@ -153,13 +165,14 @@ Use this when the MeshCore node is physically attached to the Crow host:
 
 The USB path uses the binary Companion protocol directly. It is not a line-oriented CLI and Crow does not shell out to `meshcore-cli`.
 
-Both Companion transports support receive and transmit. Crow sends channel text
-with Companion command `0x03` after resolving the MeshCore channel slot.
-Outbound direct text is deliberately not enabled yet because Crow does not
-mirror the radio's contact and path tables; direct messages can still be
-received by the connected radio.
+Both Companion transports support bidirectional group text. Crow sends channel
+text with Companion command `0x03` after resolving an authorized MeshCore
+channel slot. TCP can send direct text with `0x02` only after learning the
+recipient's MeshCore public-key prefix from an inbound direct message. Direct
+send is intentionally disabled for native USB serial because Crow does not
+mirror the radio-owned contact/path table.
 
-Useful optional settings for both paths:
+Useful optional TCP settings:
 
 ```json
 {
@@ -171,7 +184,9 @@ Useful optional settings for both paths:
 }
 ```
 
-For USB serial, use the same fields under `meshcore_serial_api`.
+USB serial does not load the optional TCP discovery scanner. Configure its
+slots explicitly with `channel_slots` (slot number to exact `namekey`) or set
+`meshcore_slot` on the matching `channels[]` entry.
 
 #### Legacy UDP
 
@@ -438,7 +453,7 @@ A realistic configuration combining multiple features, including experimental AP
 
 - **MeshIP (AREDN) bridge:** The `meship` backend handles AREDN-to-AREDN MeshIP messaging. Set `"bridge": false` for client nodes (default); set `"bridge": true` for gateway/repeater nodes that forward between AREDN meshes.
 - **APRS multi-backend:** The `backends` (plural) config shows both APRS-IS and local Dire Wolf. Channels can bind to a specific backend via `"backend": "primary"`.
-- **MeshCore Companion API:** Enabled with `meshcore.backend` plus `meshcore_tcp_api` or `meshcore_serial_api`. TCP uses port `4403`; USB uses `/dev/ttyACM0` or `/dev/ttyUSB0`. Channel discovery is enabled with `channel_discovery`.
+- **MeshCore Companion API:** Enabled with `meshcore.backend` plus `meshcore_tcp_api` or `meshcore_serial_api`. TCP uses port `4403` and can enable the optional scanner with `channel_discovery`; USB uses `/dev/ttyACM0` or `/dev/ttyUSB0` with explicit slot mapping.
 - **Meshtastic API (experimental):** Set to `false` by default. Enable only if you want to test the experimental API backend instead of UDP multicast.
 - **Per-channel backend binding:** Channels can specify which APRS backend to use via the `"backend"` field. If omitted, the default (first defined) is used.
 - **Channel telemetry:** Set to `false` for APRS channels (FCC Part 97 compliance); `true` for mesh/AREDN channels to collect air-quality and environmental data.
@@ -447,7 +462,7 @@ A realistic configuration combining multiple features, including experimental AP
 
 ## Restart Crow
 
-After editing `crow.conf.override`, always restart the service:
+After editing `/etc/crow.conf.override`, always restart the service:
 
 ```bash
 /etc/init.d/crow restart
@@ -486,7 +501,7 @@ See [Strict Gatekeeper — Per-Channel Access Control](Strict-Gatekeeper#per-cha
 
 ## MeshCore Discovery
 
-When running a MeshCore Companion API backend, Crow can auto-discover group
+When running the MeshCore TCP Companion backend, Crow can auto-discover group
 channels programmed into the radio's slots. Enable periodic discovery sync:
 
 ```json
@@ -501,11 +516,24 @@ channels programmed into the radio's slots. Enable periodic discovery sync:
 }
 ```
 
-For USB serial, use the same discovery fields under `meshcore_serial_api`.
+USB serial deliberately does not run TCP discovery. Map serial slots explicitly
+with `meshcore_serial_api.channel_slots`, for example:
+
+```json
+{
+  "meshcore_serial_api": {
+    "channel_discovery": false,
+    "channel_slots": {
+      "0": "MeshCore izOH6cXN6mrJ5e26oRXNcg==",
+      "2": "MeshTalk AQ=="
+    }
+  }
+}
+```
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `enabled` | boolean | `false` | Enable group discovery and periodic sync. |
+| `channel_discovery` | boolean | `false` | Enable TCP group discovery and periodic sync. |
 | `channel_refresh_seconds` | integer | `300` | How often (seconds) to re-query radio slots for changes. |
 
 Discovered groups appear in `/cmd discover` and can be joined with `/join`.

@@ -1,24 +1,56 @@
-While Crow can be installed on any AREDN node, we have some recommendations for the best experience.
+# Installing Crow
 
-# Node Recommendations
+Crow can run on any supported AREDN node. For the best experience, choose the
+node that resolves as `localnode.local.mesh`, prefer ample RAM and flash, and
+use a USB-capable node when persistent external data storage is important.
 
-We recommend choosing a node with the following characteristics:
+## Download the current release
 
-* Pick your primary node; the one which resolves from http://localnode.local.mesh to make it easy to see your messages.
-* Pick a node with plenty of RAM. RAM is used to store large shared messages (e.g. images).
-* Pick a node with plenty of FLASH. FLASH is used to persist messages.
-* Or pick a node with a USB port, and bring your own storage drive.
+Download Crow from the
+[v0.0.2-r21140793 release](https://github.com/mathisono/Crow/releases/tag/v0.0.2-r21140793):
 
-# Installing the Crow package
+- `crow-alpha.apk` for current AREDN releases that use `apk`.
+- `crow_alpha.ipk` for older AREDN/OpenWrt releases that use `opkg`.
+- `release-sha256.txt` to verify the package before installation.
 
-You can find the latest Crow installation package here https://github.com/kn6plv/Crow We distribute Crow as two different packages; an IPK and an APK.
+Use the package format already used by the node. Do not rename an APK to IPK,
+or the reverse.
 
-* **IPK** is used to install Crow on AREDN release 4.26.1.0. We don't recommend installing on earlier versions.
-* **APK** is used to install Crow on Nightly Builds and releases after 4.26.1.0
+## Install through AREDN
 
-Which ever package you are using, install it using the usual AREDN installation procedure (see http://docs.arednmesh.org/en/latest/arednGettingStarted/node_admin.html#upload-package)
+Upload the matching package through the normal AREDN package-management page.
+See the
+[AREDN package upload instructions](https://docs.arednmesh.org/en/latest/arednGettingStarted/node_admin.html#upload-package)
+for the standard UI workflow.
 
-The first time you install Crow, it may take a little time to complete as it must make changes to the node's firewall and create some initial configuration.
+The first installation can take a little longer while Crow creates its initial
+configuration, service, and firewall entries. Package upgrades preserve the
+live Crow configuration. Operator overrides should still be kept in
+`/etc/crow.conf.override`; see [Configuration](Configuration).
 
-Once installed you can start using it (see [Getting Started](Getting-Started)).
+After installation, open:
 
+```text
+http://localnode.local.mesh/apps/crow/
+```
+
+Then continue with [Getting Started](Getting-Started).
+
+## Verify the package on a shell
+
+If you copied the release files to a node manually, compare their SHA256
+values with `release-sha256.txt` before installation. The release page also
+shows GitHub's digest for each uploaded asset.
+
+For an offline APK installation:
+
+```sh
+apk --no-network add --allow-untrusted /tmp/crow-alpha.apk
+```
+
+For an IPK installation:
+
+```sh
+opkg install /tmp/crow_alpha.ipk || \
+  opkg install --force-reinstall /tmp/crow_alpha.ipk
+```
