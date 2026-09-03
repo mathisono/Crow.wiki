@@ -35,6 +35,9 @@ Chronological record of code and documentation changes to the Crow project. New 
   send limits, administrative commands, and USB assimilation workflow.
 - Rebuilt the Home and sidebar indexes from the pages actually present in the
   wiki repository.
+- Added explicit project provenance crediting the Raven foundation and its
+  contributors, Mathison's Crow invention and direction, and the AI-assisted
+  development tools.
 
 ## 2026-08-24
 

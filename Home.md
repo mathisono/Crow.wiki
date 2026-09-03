@@ -9,6 +9,11 @@ It includes APK and IPK packages, SHA256 checksums, upgrade-safe configuration,
 the non-destructive USB assimilation command, and the hardened Companion
 backends described in the [Change Log](Change-Log).
 
+Crow continues the [Raven Mesh Messaging Platform](https://github.com/kn6plv/Raven),
+originally developed by Tim Wilkinson and the Raven contributors. Crow was
+conceived, invented, and directed by Mathison. See [Project Credits](Credits)
+for the complete development and AI-assistance provenance.
+
 ## Start here
 
 - [Installation](Installation)
@@ -37,6 +42,7 @@ backends described in the [Change Log](Change-Log).
 - [Text Stores](Text-Stores)
 - [UI Tweaks](UI-Tweaks)
 - [Winlink](Winlink) *(placeholder)*
+- [Project Credits](Credits)
 - [Change Log](Change-Log)
 
 ## Wiki maintenance

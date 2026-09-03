@@ -29,4 +29,5 @@
 - [Text Stores](Text-Stores)
 - [UI Tweaks](UI-Tweaks)
 - [Winlink](Winlink)
+- [Project Credits](Credits)
 - [Change Log](Change-Log)
