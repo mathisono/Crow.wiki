@@ -185,6 +185,10 @@ channel and verify that a second MeshCore node receives it.
 
 ## Hardware validation status
 
+Crow has been field-tested on AREDN Hub5 and BaseBox5 nodes. MeshCore USB
+testing used a RAKwireless WisCore RAK4631 attached at `/dev/ttyACM0`; TCP
+Companion testing used a network-reachable MeshCore endpoint.
+
 The `v0.0.2-r21140793` APK was upgraded live on Hub5 and BB5MC on 2026-09-02.
 Both nodes preserved their configuration checksums and recovered Crow, the
 watchdog, HTTP UI, and APRS/Xastir connections. Their Companion endpoints
