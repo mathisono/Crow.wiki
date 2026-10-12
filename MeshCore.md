@@ -99,6 +99,14 @@ a custom MeshCore channel, configure the same name/key in Crow and MeshCore.
 TCP can use `channel_discovery` to inspect slots on the radio. USB serial uses
 explicit slot mapping.
 
+### MeshCore traffic in Crow
+
+![Crow displaying live MeshCore public-channel traffic](images/crow-meshcore-group-traffic.png)
+
+The selected MeshCore public channel displays retained group traffic in the
+same conversation view used by Crow's other transports. Sender names and quoted
+replies are preserved when the Companion message provides them.
+
 If a custom slot cannot be resolved from discovery, provide an optional map:
 
 ```json
@@ -240,6 +248,12 @@ Discovery is runtime-only. It helps Crow resolve MeshCore slots and inspect the
 radio's channel state, but it does not persist channel secrets or overwrite
 operator-managed configuration. USB serial uses the explicit slot mapping
 described above instead.
+
+Crow does not turn contact discovery into a permanent address book. The UI
+states this policy when a discovery-only contact event is ignored; direct
+messages and messages from configured group channels are still retained.
+
+![Crow notice explaining that MeshCore contact discovery is not retained](images/crow-meshcore-retention-notice.png)
 
 Once a channel is available, join it with:
 

@@ -259,9 +259,16 @@ List all configured APRS backends with their names, types, and connection status
 
 Export the current selected channel's message log.
 
-- Default format is plain text.
-- CSV export uses timestamp, from, and message fields.
-- Requires a selected channel with at least one message.
+- `/export` and `/export text` download a plain-text log.
+- `/export csv` downloads CSV with `timestamp`, `from`, and `message` columns.
+- Crow generates a channel-and-time filename such as
+  `TacNet-20261011-201730.txt` or `TacNet-20261011-201730.csv`.
+- A channel must be selected and contain at least one retained message.
+- The file contains Crow's currently retained history for that channel. It
+  cannot include messages that aged out or were cleared by a restart.
+
+The browser shows an `Exported <filename>` confirmation after it starts the
+download. Channel keys are not included in the filename or text-file header.
 
 ---
 

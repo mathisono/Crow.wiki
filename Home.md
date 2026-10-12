@@ -14,6 +14,14 @@ originally developed by Tim Wilkinson and the Raven contributors. Crow was
 conceived, invented, and directed by Mathison. See [Project Credits](Credits)
 for the complete development and AI-assistance provenance.
 
+## Crow at a glance
+
+![Annotated Crow interface showing MeshCore Companion, APRS, USB storage, slash commands, and Winlink features](images/crow-backend-overview.png)
+
+The channel list brings AREDN, Meshtastic, MeshCore Companion over TCP or USB,
+and APRS backends into one interface. Crow also supports expandable USB storage,
+[slash commands](Commands), and [Winlink forms](Winlink).
+
 ## Start here
 
 - [Installation](Installation)
