@@ -14,7 +14,7 @@ Publication advertises channel membership; it does not push channel settings
 onto everyone else's nodes.
 
 **Why don't other operators see my room in their channel list?** Crow's normal
-channel list contains that node's **locally joined/configured channels**.
+sidebar/tab list contains that node's **locally joined/configured channels**.
 Discovered remote channel identifiers are tracked separately; discovery does
 not automatically subscribe the operator or create a channel tab. Therefore,
 “not in my sidebar” alone does not prove that publication failed.
@@ -53,6 +53,37 @@ specific operator's nodes without those observations.
 
 In short: **publication is automatic; joining is explicit; an application relay
 requires compatible software; distributing an APK is optional.**
+
+## Discovering rooms: `/channels` versus `/channels world`
+
+The sidebar and the public-channel command are different views. Discovery does
+not create a sidebar tab, but `/channels` **does include discovered public
+channels**, not only locally joined ones. Eligible custom entries contain join
+links. You do not need a channel-configuration APK to discover or join a room.
+
+| Command | What current Crow actually does |
+| --- | --- |
+| `/channels` or `/channels local` | Lists eligible public identifiers from the node's local-plus-discovered catalog, under “Public channels on local network”. This is a discovery view, not a geographic boundary guarantee. |
+| `/channels world` with a discovered MeshIP forwarder | Selects the first eligible forwarder and sends a direct, zero-hop `get_public_channels` command. Its reply lists that forwarder's visible public catalog under “Public channels on world network”. |
+| `/channels world` without a discovered MeshIP forwarder | **Silently falls through to the local listing**, including the local header. No remote catalog request is sent. This is a misleading fallback in the current implementation. |
+
+“World” is **not** a query of every supernode or an authoritative worldwide
+registry. It queries one forwarder's view. If that forwarder is selected but
+never replies, there is no implemented timeout-to-local fallback. Identical
+channel names under different local/world headers can also be legitimate when
+the two catalogs overlap completely.
+
+A screenshot headed “Public channels on local network” cannot distinguish an
+ordinary `/channels` request from the no-forwarder `/channels world` fallback.
+Check the discovered MeshIP-forwarder publications and the actual reply header.
+A room appearing in either catalog proves visibility of its identifier, not
+successful end-to-end chat delivery. Matching full channel identifiers and a
+working transport/admission path are still required. Display names alone are
+not unique channel identities, so repeated names need not mean duplicate rooms.
+
+These behaviors are implemented in `commands.uc`: `getPublicChannels()`,
+`getBridge()`, `post()` and `process()`. The browser preserves the `world`
+argument when submitting the slash command; it is not discarded by the parser.
 
 ## What this backend is
 
