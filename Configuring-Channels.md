@@ -66,6 +66,11 @@ Default behavior:
 
 ## MeshIP (AREDN) Bridge
 
+For how this backend discovers peers, sends messages and reaches other regions,
+see [AREDN Messaging / MeshIP](AREDN-Messaging), including executable propagation
+tests. AREDN-only channels are not necessarily local-region-only.
+
+
 This is the native AREDN mesh transport used for AREDN-to-AREDN routing and MeshIP messaging.
 
 ```text

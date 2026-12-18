@@ -9,7 +9,18 @@ You _**do not have to have your own Meshtastic or MeshCore node**_ to talk to th
 
 Meshtastic and MeshCore messages are transported as third-party, unencrypted traffic across the AREDN network with messages tagged with the callsign of bridge.
 
-Crow does not link Meshtastic, MeshCore, or APRS networks together between regions, and it does not link these networks together even in the same region. AREDN can see your local Meshtastic, MeshCore, and APRS networks, and they can see you — but not each other. Everything remains in your local area.
+Crow's native **AREDN/MeshIP** transport is distinct from its radio bridges.
+It can deliver to remotely discovered IP subscribers through routed mesh links
+and Crow supernode forwarders. **AREDN-only does not mean local-region-only.**
+A remote Crow screen showing a message is not proof that two distant radio
+networks are bridged together: application delivery and onward RF transmission
+are different decisions.
+
+Meshtastic/MeshCore ingress scope, preset-channel exclusions, forwarding roles,
+application hop budgets and optional Strict Gatekeeper still apply. See
+[AREDN Messaging / MeshIP](AREDN-Messaging) for the exact paths, restrictions,
+and 35 reproducible offline tests. This describes Crow, not the separate
+MeshChat application's synchronization protocol.
 
 # Meshtastic
 

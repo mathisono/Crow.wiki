@@ -32,6 +32,7 @@ and APRS backends into one interface. Crow also supports expandable USB storage,
 
 ## Backends and integrations
 
+- [AREDN Messaging / MeshIP](AREDN-Messaging)
 - [APRS](APRS)
 - [MeshCore](MeshCore)
 - [Meshtastic](Meshtastic)

@@ -11,6 +11,7 @@
 
 ## Backends
 
+- [AREDN Messaging / MeshIP](AREDN-Messaging)
 - [APRS](APRS)
 - [MeshCore](MeshCore)
 - [Meshtastic](Meshtastic)
