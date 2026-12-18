@@ -1,5 +1,59 @@
 # Crow on AREDN supernodes
 
+## Publishing a channel: direct answers
+
+**Do I need to build or install an APK for each channel? No.** A channel-config
+package is an optional convenience for provisioning several nodes with matching
+settings, not a requirement for publishing, discovery or messaging.
+
+**What does “publish” mean?** In current Crow, creating/joining a local channel
+through its normal settings/event flow automatically updates the node's AREDN
+service publication. Crow also publishes its local channel list at startup.
+There is no separate APK-generation or manual “publish across supernodes” step.
+Publication advertises channel membership; it does not push channel settings
+onto everyone else's nodes.
+
+**Why don't other operators see my room in their channel list?** Crow's normal
+channel list contains that node's **locally joined/configured channels**.
+Discovered remote channel identifiers are tracked separately; discovery does
+not automatically subscribe the operator or create a channel tab. Therefore,
+“not in my sidebar” alone does not prove that publication failed.
+
+For a simple AREDN-only room in **current Crow**, each participating Crow instance
+can join the same channel, with matching spelling and case:
+
+```text
+/join %RoomOne
+/join %RoomTwo
+```
+
+Those are Crow commands verified in this repository, **not a promise that an
+installed Raven version supports the same commands**. On Raven, use that
+version's channel settings to configure the matching full channel identifier
+(name and key). An existing room may use a different identifier: join that exact
+room rather than accidentally creating a new similarly named one. Multiple
+browsers using the same Crow instance share its local channel configuration.
+
+**Does my supernode need Crow/Raven installed?** For the intended **Crow/Raven
+application-relay path**, yes: the supernode serving as that relay must run a
+compatible instance with MeshIP forwarding enabled. A supernode that only routes
+IP does not automatically become a chat relay. Not every intermediate router
+needs Crow. Cross-region messaging also needs the relevant service discovery,
+recipient subscription, IP reachability and return/admission conditions; merely
+installing a package on one supernode is not an end-to-end delivery guarantee.
+Direct delivery to an already discovered, reachable remote subscriber is a
+separate case and need not involve a Crow relay for that packet.
+
+**What about two users on the same local mesh?** They do not need a supernode
+relay just to use a matching local channel. First have both instances join the
+same identifier. If messages still do not arrive, check compatible publications,
+channel membership, UDP4404 reachability and running software versions locally
+before diagnosing the supernode path. This documentation does not diagnose a
+specific operator's nodes without those observations.
+
+In short: **publication is automatic; joining is explicit; an application relay
+requires compatible software; distributing an APK is optional.**
+
 A **network supernode** routes IP traffic. A **Crow MeshIP forwarder running on
 that node** additionally selects recipients and relays Crow messages at the
 application layer. Do not treat those as the same operation.

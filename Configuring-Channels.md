@@ -2,6 +2,8 @@
 
 This page is the operator how-to for Crow channel setup.
 
+**No channel APK is required.** See [Publishing a channel: direct answers](AREDN-Messaging#publishing-a-channel-direct-answers) for automatic advertisement versus explicit joining, why a remote room does not automatically appear in your sidebar, and when a Crow/Raven supernode relay is needed.
+
 Start with the backend/bridge setup first, then join or configure channels. The order matters: Crow needs to know which bridge backends are active before channel membership and routing behavior make sense.
 
 ## Configuration order
